@@ -1,7 +1,6 @@
 import functools
 import time
 from datetime import date
-from datetime import datetime as dt
 
 from typing import Callable, Any, Optional
 # from dataclasses import dataclass
@@ -18,7 +17,7 @@ class LogConfig(BaseModel):
     """Log conf for method"""
     operation: str 
     log_args: bool = False
-    chart_type: Optional[str] = None
+    chart_type: str | None  = None
 
 def log_chart_operation(config: LogConfig):
     """decorator to log async chrt methods"""

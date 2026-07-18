@@ -10,7 +10,7 @@ class AggregationService:
     def __init__(self, session: Session): 
         self.session = session
 
-    def aggregate_daily(self, target_date: Optional[date] = None):
+    def aggregate_daily(self, target_date: date | None  = None):
         """
         Daily top aggregation
         """
@@ -73,7 +73,7 @@ class AggregationService:
         print(f"Aggregated daily chart for {target_date}: {len(rows)} tracks")
         return len(rows)
         
-    def aggregate_weekly(self, target_week: Optional[date] = None): 
+    def aggregate_weekly(self, target_week: date | None = None): 
         """
        Create weekly top
         """
@@ -127,7 +127,7 @@ class AggregationService:
         print(f"Aggregated weekly chart for {target_week}: {len(rows)} tracks")
         return len(rows)
 
-    def aggregate_monthly(self, target_month: Optional[date] = None):
+    def aggregate_monthly(self, target_month: date | None = None):
         """
         Create monthly top 
         """

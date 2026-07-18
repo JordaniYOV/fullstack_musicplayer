@@ -17,7 +17,7 @@ class TrackSummary(BaseModel):
     """Minimal track info embedded inside a playlist response."""
     id: uuid.UUID
     title: str
-    artist: str
+    creator: str
     duration_sec: int
     genre: str
     likes: int

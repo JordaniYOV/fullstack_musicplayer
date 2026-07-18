@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 class TrackSearchResult(BaseModel):
     id: uuid.UUID
     title: str
-    artist: str
+    creator: str
     genre: str
     duration_sec: int
     album_id: Optional[uuid.UUID]
@@ -30,7 +30,7 @@ class TrackSearchResult(BaseModel):
 class AlbumSearchResult(BaseModel):
     id: uuid.UUID
     album_name: str
-    artist_name: str
+    creator_name: str
     year_release: int
     total_tracks: int
     play_count: int
@@ -39,7 +39,7 @@ class AlbumSearchResult(BaseModel):
         from_attributes = True
 
 
-class ArtistSearchResult(BaseModel):
+class CreatorSearchResult(BaseModel):
     id: uuid.UUID
     name: str
     bio: Optional[str]
@@ -55,7 +55,7 @@ class SearchResponse(BaseModel):
     query: str
     tracks: list[TrackSearchResult] = Field(default_factory=list)
     albums: list[AlbumSearchResult] = Field(default_factory=list)
-    artists: list[ArtistSearchResult] = Field(default_factory=list)
+    creator: list[ArtistSearchResult] = Field(default_factory=list)
     total_tracks: int = 0
     total_albums: int = 0
     total_artists: int = 0

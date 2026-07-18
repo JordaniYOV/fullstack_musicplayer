@@ -4,7 +4,6 @@ from datetime import date, datetime, timedelta
 
 from typing import Any, Dict, Optional, Sequence, Tuple
 from sqlalchemy import and_, desc, func, select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Session
 import redis.asyncio as aioredis
@@ -60,7 +59,7 @@ class ChartServiceAsync:
                 rank=top.rank_position, 
                 track_id=track.id, 
                 title=track.title, 
-                artist=track.artist, 
+                creator=track.creator, 
                 play_count=top.play_count,
                 unique_listeners=top.unique_listeners, 
                 trend=top.trend, 
@@ -72,7 +71,7 @@ class ChartServiceAsync:
 
     @log_chart_operation(LogConfig(operation="get_daily_chart", chart_type="daily"))
     async def get_daily_chart(self, 
-                              chart_date: Optional[date] = None, 
+                              chart_date: date | None = None, 
                               limit: int = 10) -> ChartResponse: 
         """
         Get daily top
@@ -124,7 +123,7 @@ class ChartServiceAsync:
         
     @log_chart_operation(LogConfig(operation="get_weekly_chart", chart_type="weekly"))
     async def get_weekly_chart(self, 
-                               year_week: Optional[str] = None, 
+                               year_week: str | None = None, 
                                limit: int = 10) -> ChartResponse:
         """
         Get weekly top
@@ -178,7 +177,7 @@ class ChartServiceAsync:
         
     @log_chart_operation(LogConfig(operation="get_monthly_chart", chart_type="monthly"))
     async def get_monthly_chart(self, 
-                                year_month: Optional[str] = None, 
+                                year_month: str | None = None, 
                                 limit: int = 100) -> ChartResponse: 
         """
         Get monthly top
@@ -255,7 +254,7 @@ class ChartServiceAsync:
                     trending.append(TrendingTrack(
                         track_id=track_id, 
                         title=current['title'],
-                        artist=current['artist'], 
+                        creator=current['creator'], 
                         current_rank=current['rank'], 
                         previous_rank=previous['rank'] if previous['plays'] > 0 else None, 
                         position_change=previous['rank'] - current['rank'] if previous['plays'] > 0 else 999, 
@@ -303,7 +302,6 @@ class ChartServiceAsync:
         tracks_query = select(Track).where(Track.id.in_(track_ids))
         tracks_result = await self.session.execute(tracks_query)
         tracks_res = tracks_result.scalars().all()
-        print(f"Query: {tracks_res}")
         tracks = {t.id: t for t in tracks_res}
 
         self.logger.info(
@@ -321,7 +319,7 @@ class ChartServiceAsync:
                     rank=rank, 
                     track_id=track.id, 
                     title=track.title,
-                    artist=track.artist, 
+                    creator=track.creator, 
                     play_count=row.play_count,
                     unique_listeners=row.unique_listeners, 
                     trend=None
@@ -371,7 +369,7 @@ class ChartServiceAsync:
             stats[row.track_id] = {
                 'plays': row.plays, 
                 'title': row.title, 
-                'artist': row.artist, 
+                'creator': row.creator, 
                 'rank': rank
             }
         
@@ -382,7 +380,7 @@ class ChartServiceAsync:
 
         return stats
     
-    async def get_previous_rank(self, track_id: uuid.uuid4, current_date: date, chart_type: str) -> Optional[int]:
+    async def get_previous_rank(self, track_id: uuid.uuid4, current_date: date, chart_type: str) -> int | None:
         """
         Recieve rank position in previous period
         """
@@ -443,7 +441,7 @@ class ChartServiceAsync:
                     rank=e["rank"], 
                     track_id=e["track_id"], 
                     title=e["title"], 
-                    artist=e["artist"], 
+                    creator=e["creator"], 
                     play_count=e["play_count"], 
                     unique_listeners=e["unique_listeners"], 
                     trend=e.get("trend"), 
@@ -514,7 +512,7 @@ class ChartServiceSync:
             self, 
             chart_date: Optional[date] = None, 
             limit: int = 100
-    ) -> Dict[str, Any]: 
+    ) -> dict[str, Any]: 
         """
         Get raw chart data.
         Return dict for seraliziation (for cache))
@@ -553,7 +551,7 @@ class ChartServiceSync:
             self,
             year_week: Optional[str] = None, 
             limit: int = 100
-    ) -> Dict[str, Any]: 
+    ) -> dict[str, Any]: 
         """
         Get raw chart data.
         Return dict for seraliziation (for cache))
@@ -593,7 +591,7 @@ class ChartServiceSync:
             self, 
             year_month: Optional[str] = None,
             limit: int = 100
-    ) -> Dict[str, Any]: 
+    ) -> dict[str, Any]: 
         """
         Get raw chart data.
         Return dict for seraliziation (for cache))

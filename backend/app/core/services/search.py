@@ -38,7 +38,7 @@ from app.schemas.search import (
     SearchResponse,
     TrackSearchResult,
     AlbumSearchResult,
-    ArtistSearchResult,
+    CreatorSearchResult,
 )
 from app.logging_config import get_logger
 
@@ -47,8 +47,8 @@ logger = get_logger("app.core.services.search", service="SearchService", engine=
 # Entity type literals accepted by the API
 ENTITY_TRACK = "track"
 ENTITY_ALBUM = "album"
-ENTITY_ARTIST = "artist"
-ALL_TYPES = {ENTITY_TRACK, ENTITY_ALBUM, ENTITY_ARTIST}
+ENTITY_CREATOR = "creator"
+ALL_TYPES = {ENTITY_TRACK, ENTITY_ALBUM, ENTITY_CREATOR}
 
 
 class SearchService:
@@ -62,7 +62,7 @@ class SearchService:
         limit: int = 10,
     ) -> SearchResponse:
         """
-        Search across tracks, albums, and artists.
+        Search across tracks, albums, and creator.
 
         Parameters
         ----------
@@ -88,7 +88,7 @@ class SearchService:
 
         tracks: list[TrackSearchResult] = []
         albums: list[AlbumSearchResult] = []
-        artists: list[ArtistSearchResult] = []
+        artists: list[CreatorSearchResult] = []
 
         if ENTITY_TRACK in active_types:
             tracks = await self._search_tracks(clean, limit)
@@ -96,14 +96,14 @@ class SearchService:
         if ENTITY_ALBUM in active_types:
             albums = await self._search_albums(clean, limit)
 
-        if ENTITY_ARTIST in active_types:
-            artists = await self._search_artists(clean, limit)
+        if ENTITY_CREATOR in active_types:
+            creator = await self._search_creators(clean, limit)
 
         response = SearchResponse(
             query=clean,
             tracks=tracks,
             albums=albums,
-            artists=artists,
+            creator=creator,
             total_tracks=len(tracks),
             total_albums=len(albums),
             total_artists=len(artists),
@@ -152,7 +152,7 @@ class SearchService:
                 TrackSearchResult(
                     id=t.id,
                     title=t.title,
-                    artist=t.artist,
+                    creator=t.artist,
                     genre=t.genre,
                     duration_sec=t.duration_sec,
                     album_id=t.album_id,
@@ -178,7 +178,7 @@ class SearchService:
                 .where(
                     or_(
                         Album.album_name.ilike(pattern),
-                        Album.artist_name.ilike(pattern),
+                        Album.creator_name.ilike(pattern),
                     )
                 )
                 .order_by(Album.play_count.desc())
@@ -194,7 +194,7 @@ class SearchService:
                 AlbumSearchResult(
                     id=a.id,
                     album_name=a.album_name,
-                    artist_name=a.artist_name,
+                    creator_name=a.artist_name,
                     year_release=a.year_release,
                     total_tracks=a.total_tracks,
                     play_count=a.play_count,
@@ -209,19 +209,19 @@ class SearchService:
             )
             return []
 
-    async def _search_artists(self, query: str, limit: int) -> list[ArtistSearchResult]:
+    async def _search_creators(self, query: str, limit: int) -> list[CreatorSearchResult]:
         """Match artists where name OR bio ILIKE %query%."""
         pattern = f"%{query}%"
         try:
             result = await self.session.execute(
-                select(ArtistProfile)
+                select(CreatorProfile)
                 .where(
                     or_(
-                        ArtistProfile.name.ilike(pattern),
-                        ArtistProfile.bio.ilike(pattern),
+                        CreatorProfile.name.ilike(pattern),
+                        CreatorProfile.bio.ilike(pattern),
                     )
                 )
-                .order_by(ArtistProfile.followers.desc())
+                .order_by(CreatorProfile.followers.desc())
                 .limit(limit)
             )
             artists = result.scalars().all()
@@ -231,7 +231,7 @@ class SearchService:
                 extra={"query": query, "count": len(artists)},
             )
             return [
-                ArtistSearchResult(
+                CreatorSearchResult(
                     id=a.id,
                     name=a.name,
                     bio=a.bio,

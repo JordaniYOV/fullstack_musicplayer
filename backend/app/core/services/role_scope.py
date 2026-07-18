@@ -14,23 +14,23 @@ class Scope(str, Enum):
     ADMIN_USERS_READ = "admin:users:read"
     ADMIN_USERS_UPDATE = "admin:users:update"
     ADMIN_USERS_DELETE = "admin:users:delete"
-    ADMIN_ARTISTS_VERIFY = "admin:artists:verify"
-    ADMIN_ARTISTS_DELETE = "admin:artists:delete"
+    ADMIN_ARTISTS_VERIFY = "admin:creators:verify"
+    ADMIN_ARTISTS_DELETE = "admin:creators:delete"
     ADMIN_ALBUMS_DELETE = "admin:albums:delete"
     ADMIN_TRACKS_DELETE = "admin:tracks:delete"
     ADMIN_CHARTS_BACKFILL = "admin:charts:backfill"
     ADMIN_HEALTH_READ = "admin:health:read"
     
     # ===== ARTIST =====
-    ARTIST_PROFILE_READ = "artist:profile:read"
-    ARTIST_PROFILE_UPDATE = "artist:profile:update"
-    ARTIST_ALBUMS_CREATE = "artist:albums:create"
-    ARTIST_ALBUMS_UPDATE = "artist:albums:update"
-    ARTIST_ALBUMS_DELETE = "artist:albums:delete"
-    ARTIST_TRACKS_CREATE = "artist:tracks:create"
-    ARTIST_TRACKS_UPDATE = "artist:tracks:update"
-    ARTIST_TRACKS_DELETE = "artist:tracks:delete"
-    ARTIST_ANALYTICS_READ = "artist:analytics:read"
+    CREATOR_PROFILE_READ = "CREATOR:profile:read"
+    CREATOR_PROFILE_UPDATE = "CREATOR:profile:update"
+    CREATOR_ALBUMS_CREATE = "CREATOR:albums:create"
+    CREATOR_ALBUMS_UPDATE = "CREATOR:albums:update"
+    CREATOR_ALBUMS_DELETE = "CREATOR:albums:delete"
+    CREATOR_TRACKS_CREATE = "CREATOR:tracks:create"
+    CREATOR_TRACKS_UPDATE = "CREATOR:tracks:update"
+    CREATOR_TRACKS_DELETE = "CREATOR:tracks:delete"
+    CREATOR_ANALYTICS_READ = "CREATOR:analytics:read"
     
     # ===== USER =====
     USER_PROFILE_READ = "user:profile:read"
@@ -82,10 +82,10 @@ class RoleScopeSevice:
                 "catalog:*", "charts:*", "search:*", "stream:*",
             },
         ),
-        "artist": RoleConfig(
-            name="artist",
+        "creator": RoleConfig(
+            name="creator",
             scope_patterns={
-                "artist:*",
+                "creator:*",
                 "user:*",
                 "catalog:*", "charts:*", "search:*", "stream:*",
             },

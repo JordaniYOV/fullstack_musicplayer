@@ -16,7 +16,6 @@ public playlist; only the owner can read a private one.
 """
 from __future__ import annotations
 
-import logging
 import uuid
 from typing import Optional
 
@@ -108,7 +107,7 @@ class PlaylistService:
             TrackSummary(
                 id=pt.track.id,
                 title=pt.track.title,
-                artist=pt.track.artist,
+                creator=pt.track.artist,
                 duration_sec=pt.track.duration_sec,
                 genre=pt.track.genre,
                 likes=pt.track.likes,
@@ -385,6 +384,6 @@ class PlaylistService:
 
     async def _track_count(self, playlist_id: uuid.UUID) -> int:
         result = await self.session.execute(
-            select(func.count()).where(PlaylistTrack.playlist_id == playlist_id)
+            select(func.count(PlaylistTrack)).where(PlaylistTrack.playlist_id == playlist_id)
         )
         return result.scalar_one() or 0

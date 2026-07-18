@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class UserRole(str, Enum):
     GUEST = "guest" 
     USER = "user"
-    ARTIST = "artist"
+    CREATOR = "creator"
     ADMIN = "admin"
 
 class CreatorType(str, Enum): 
@@ -49,7 +49,7 @@ class User(UserBase, table=True):
 
     @property 
     def is_staff(self) -> bool:
-        return self.role in (UserRole.ADMIN, UserRole.ARTIST)
+        return self.role in (UserRole.ADMIN, UserRole.CREATOR)
 
     @property
     def is_admin(self) -> bool:
@@ -57,12 +57,12 @@ class User(UserBase, table=True):
 
     @property
     def is_artist(self) -> bool:
-        return self.role == UserRole.ARTIST
+        return self.role == UserRole.CREATOR
 
     @property
     def display_name(self) -> str:
-        if self.is_artist and self.artist_profile:
-            return self.artist_profile.artist_name or self.username
+        if self.is_artist and self.creator_profile:
+            return self.creator_profile.name or self.username
         return self.username
 
 class CreatorProfile(SQLModel, table=True):
@@ -81,7 +81,7 @@ class CreatorProfile(SQLModel, table=True):
     total_plays: int | None = Field(default=0)
     followers: int | None = Field(default=0)
 
-    own_albums: list["Album"] = Relationship(back_populates="artist", cascade_delete=True)
+    own_albums: list["Album"] = Relationship(back_populates="creator", cascade_delete=True)
     user: User = Relationship(back_populates="creator_profile", sa_relationship_kwargs={"uselist": False})
 
 class CreatorProfileRequest(SQLModel):

@@ -42,8 +42,8 @@ class UserRead(UserBase):
     class Config:
         from_attributes = True
 
-class ArtistProfileRead(BaseModel):
-    artist_name: str
+class CreatorProfileRead(BaseModel):
+    creator_name: str
     bio: str | None
     verified: bool
     total_streams: int
@@ -75,5 +75,5 @@ class AdminProfileRead(BaseModel):
 
 
 class UserWithProfile(UserRead):
-    artist_profile: ArtistProfileRead | None
+    artist_profile: CreatorProfileRead | None
     admin_profile: AdminProfileRead | None

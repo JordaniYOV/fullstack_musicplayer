@@ -9,7 +9,7 @@ from sqlmodel import SQLModel, Field, Relationship, Index
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
-    from .users import ArtistProfile    
+    from .users import CreatorProfile    
     from .albums import Album
     from .playlists import PlaylistTrack
 
@@ -35,7 +35,7 @@ class Track(TrackBase, table=True):
     track_high_id: uuid.UUID | None = Field(foreign_key="trackhigh.id", default=None, ondelete='SET NULL')
 
 
-    creator_profile: "CreatorProfile" | None = Relationship(back_populates="own_albums", sa_relationship_kwargs={"uselist": False})
+    # creator_profile: "CreatorProfile" | None = Relationship(back_populates="own_albums", sa_relationship_kwargs={"uselist": False})
     track_low: "TrackLow" = Relationship(back_populates="track", cascade_delete=True)
     track_medium: "TrackMedium" = Relationship(back_populates="track", cascade_delete=True)
     track_high: "TrackHigh" = Relationship(back_populates="track", cascade_delete=True)
@@ -125,7 +125,7 @@ class ChartEntry(BaseModel):
     rank: int = Field(..., ge=1, le=100)
     track_id: uuid.UUID
     title: str
-    artist: str
+    creator: str
     play_count: int
     unique_listeners: int
     trend: int | None = None

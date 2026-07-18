@@ -55,7 +55,7 @@ class PlayEventService:
             return PlayResponse(
                 event_id=uuid.uuid4(),
                 track_id=payload.track_id,
-                recorded_at=datetime.utcnow(),
+                recorded_at=datetime.now(),
                 deduplicated=True,
                 message="Duplicate play event - not recorded again."
             )

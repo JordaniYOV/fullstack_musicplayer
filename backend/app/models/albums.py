@@ -4,13 +4,13 @@ from datetime import datetime
 from sqlmodel import SQLModel, Field, Relationship
 
 if TYPE_CHECKING:
-    from users import ArtistProfile
+    from users import CreatorProfile
     from .tracks import Track
 
 #Album's model
 class AlbumBase(SQLModel):
     album_name: str = Field(min_length=1, max_length=255)
-    artist_name: str = Field(min_length=1, max_length=255) 
+    creator_name: str = Field(min_length=1, max_length=255) 
     total_tracks: int 
     play_count: int = Field(default=0)
     year_release: int = Field(le=3000, ge=1000)
@@ -18,10 +18,10 @@ class AlbumBase(SQLModel):
 #DB model
 class Album(AlbumBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    artist_id: uuid.UUID = Field(foreign_key="artistprofile.id", ondelete='CASCADE')
+    creator_id: uuid.UUID = Field(foreign_key="creatorprofile.id", ondelete='CASCADE')
     cover_id: uuid.UUID = Field(foreign_key='albumscover.id', ondelete="CASCADE")
     
-    artist: "ArtistProfile" = Relationship(back_populates="albums")
+    creator: "CreatorProfile" = Relationship(back_populates="own_albums")
     tracks: list["Track"] = Relationship(back_populates="album", cascade_delete=True)
     cover: "AlbumsCover" = Relationship(back_populates="album")
 

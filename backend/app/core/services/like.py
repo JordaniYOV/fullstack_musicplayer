@@ -232,50 +232,50 @@ class LikeService:
 
     # Artist follow
  
-    async def follow_artist(
+    async def follow_creator(
         self,
         user_id: uuid.UUID,
-        artist_id: uuid.UUID,
+        creator_id: uuid.UUID,
     ) -> bool:
         """
-        Follow an artist.
-        Increments Artist.followers counter.
+        Follow an creator.
+        Increments Creator.followers counter.
         Returns False if artist not found.
         Raises ValueError if already following.
         """
-        artist = await self._get_artist(artist_id)
-        if artist is None:
+        creator = await self._get_artist(creator_id)
+        if creator is None:
             logger.warning(
                 "follow_artist_not_found",
-                extra={"user_id": str(user_id), "artist_id": str(artist_id)},
+                extra={"user_id": str(user_id), "artist_id": str(creator_id)},
             )
             return False
 
         await self.session.execute(
             update(CreatorProfile)
-            .where(CreatorProfile.id == artist_id)
+            .where(CreatorProfile.id == creator_id)
             .values(followers=CreatorProfile.followers + 1)
         )
         await self.session.commit()
 
         logger.info(
             "artist_followed",
-            extra={"user_id": str(user_id), "artist_id": str(artist_id)},
+            extra={"user_id": str(user_id), "artist_id": str(creator_id)},
         )
         return True
 
-    async def unfollow_artist(
+    async def unfollow_creator(
         self,
         user_id: uuid.UUID,
-        artist_id: uuid.UUID,
+        creator_id: uuid.UUID,
     ) -> bool:
-        artist = await self._get_artist(artist_id)
-        if artist is None:
+        creator = await self._get_artist(creator_id)
+        if creator is None:
             return False
 
         await self.session.execute(
             update(CreatorProfile)
-            .where(CreatorProfile.id == artist_id)
+            .where(CreatorProfile.id == creator_id)
             .where(CreatorProfile.followers > 0)
             .values(followers=(CreatorProfile.followers - 1))
         )
@@ -321,8 +321,8 @@ class LikeService:
         )
         return user, result.scalar_one_or_none()
 
-    async def _get_artist(self, artist_id: uuid.UUID) -> Optional[CreatorProfile]:
+    async def _get_creator(self, creator_id: uuid.UUID) -> CreatorProfile | None:
         result = await self.session.execute(
-            select(CreatorProfile).where(CreatorProfile.id == artist_id)
+            select(CreatorProfile).where(CreatorProfile.id == creator_id)
         )
         return result.scalar_one_or_none()

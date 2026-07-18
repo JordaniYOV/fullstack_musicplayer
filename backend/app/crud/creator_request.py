@@ -12,8 +12,8 @@ async def create_request(
     name: str,
     email: str,
     hashed_password: str,  
+    type: CreatorType,
     bio: str | None = None,
-    type: CreatorType 
 ) -> CreatorProfileRequest:
     """Создать заявку в БД."""
     request = CreatorProfileRequest(

@@ -7,8 +7,6 @@ from enum import Enum
 from sqlmodel import SQLModel, Field, Relationship, JSON, Column
 from pydantic import EmailStr
 
-from app.schemas.creator import CreatorProfileRequestStatus
-
 if TYPE_CHECKING:
     from .tracks import Track
     from .albums import Album

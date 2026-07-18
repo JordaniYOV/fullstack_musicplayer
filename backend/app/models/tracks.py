@@ -23,19 +23,19 @@ class TrackBase(SQLModel):
     monthly_plays: int = Field(default=0)
     all_time_plays: int = Field(default=0)
     likes: int = Field(default=0)
-    artist: str = Field(min_length=1, max_length=255)
+    creator: str = Field(min_length=1, max_length=255)
     genre: str = Field(min_length=1, max_length=255)
 
 class Track(TrackBase, table=True):
     created_at: datetime = Field(default_factory=datetime.now)
     album_id: uuid.UUID | None = Field(foreign_key="album.id", default=None, ondelete='CASCADE')
-    artist_id: uuid.UUID | None = Field(foreign_key="artistprofile.id", default=None, ondelete='SET NULL')
+    creator_id: uuid.UUID | None = Field(foreign_key="creatorprofile.id", default=None, ondelete='SET NULL')
     track_low_id: uuid.UUID | None = Field(foreign_key="tracklow.id", default=None, ondelete='SET NULL')
     track_medium_id: uuid.UUID | None = Field(foreign_key="trackmedium.id", default=None, ondelete='SET NULL')
     track_high_id: uuid.UUID | None = Field(foreign_key="trackhigh.id", default=None, ondelete='SET NULL')
 
 
-    artist_profile: "ArtistProfile" | None = Relationship(back_populates="own_albums", sa_relationship_kwargs={"uselist": False})
+    creator_profile: "CreatorProfile" | None = Relationship(back_populates="own_albums", sa_relationship_kwargs={"uselist": False})
     track_low: "TrackLow" = Relationship(back_populates="track", cascade_delete=True)
     track_medium: "TrackMedium" = Relationship(back_populates="track", cascade_delete=True)
     track_high: "TrackHigh" = Relationship(back_populates="track", cascade_delete=True)
@@ -141,7 +141,7 @@ class ChartResponse(BaseModel):
 class TrendingTrack(BaseModel): 
     track_id: uuid.UUID
     title: str
-    artist: str
+    creator: str
     current_rank: int
     previous_rank: int
     position_change: int

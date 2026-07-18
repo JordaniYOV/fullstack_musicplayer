@@ -28,10 +28,9 @@ from typing import Optional
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.users import ArtistProfile, User
+from app.models.users import CreatorProfile, User
 from app.models.tracks import Track
 from app.models.albums import Album
-from app.models.users import ArtistProfile
 
 from app.logging_config import get_logger
 
@@ -110,7 +109,6 @@ class LikeService:
         await self.session.execute(
             update(Track)
             .where(Track.id == track_id)
-            # Guard against going below 0
             .values(likes=Track.likes - 1 if track.likes > 0 else 0)
         )
         await self.session.commit()
@@ -144,7 +142,6 @@ class LikeService:
             select(Track).where(Track.id.in_(page_ids))
         )
         tracks = result.scalars().all()
-        # Preserve liked order
         track_map = {str(t.id): t for t in tracks}
         return [track_map[tid] for tid in [str(i) for i in page_ids] if tid in track_map]
 
@@ -245,12 +242,6 @@ class LikeService:
         Increments Artist.followers counter.
         Returns False if artist not found.
         Raises ValueError if already following.
-
-        Note: the current User model has no following list column.
-        We track the relationship purely via Artist.followers for now.
-        A proper user_follows_artist join table is the Phase 5 upgrade.
-        For now we use a Redis set to track per-user follows so we can
-        check duplicates without a DB join table.
         """
         artist = await self._get_artist(artist_id)
         if artist is None:
@@ -261,9 +252,9 @@ class LikeService:
             return False
 
         await self.session.execute(
-            update(ArtistProfile)
-            .where(ArtistProfile.id == artist_id)
-            .values(followers=ArtistProfile.followers + 1)
+            update(CreatorProfile)
+            .where(CreatorProfile.id == artist_id)
+            .values(followers=CreatorProfile.followers + 1)
         )
         await self.session.commit()
 
@@ -283,10 +274,10 @@ class LikeService:
             return False
 
         await self.session.execute(
-            update(ArtistProfile)
-            .where(ArtistProfile.id == artist_id)
-            .where(ArtistProfile.followers > 0)
-            .values(followers=(ArtistProfile.followers - 1))
+            update(CreatorProfile)
+            .where(CreatorProfile.id == artist_id)
+            .where(CreatorProfile.followers > 0)
+            .values(followers=(CreatorProfile.followers - 1))
         )
         await self.session.commit()
 
@@ -330,8 +321,8 @@ class LikeService:
         )
         return user, result.scalar_one_or_none()
 
-    async def _get_artist(self, artist_id: uuid.UUID) -> Optional[ArtistProfile]:
+    async def _get_artist(self, artist_id: uuid.UUID) -> Optional[CreatorProfile]:
         result = await self.session.execute(
-            select(ArtistProfile).where(ArtistProfile.id == artist_id)
+            select(CreatorProfile).where(CreatorProfile.id == artist_id)
         )
         return result.scalar_one_or_none()

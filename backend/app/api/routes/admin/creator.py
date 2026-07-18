@@ -1,12 +1,12 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter
 
-from ...deps import SessionDep, get_current_admin, AdminUser
+from ...deps import SessionDep, CurrentUser, AdminUser
 from app.schemas.creator import CreatorProfileResponse
 from app.core.services.creator import create_creator_from_request
 from app.core.services.creator_request import creator_request_service
 from app.models.users import User
 
-router = APIRouter(prefix="/admin/creators", tags=["admin"])
+router = APIRouter(prefix="/creators", tags=["admin"])
 
 
 @router.post("/approve/{request_id}", response_model=CreatorProfileResponse)
@@ -31,7 +31,7 @@ async def reject_creator_request(
     session: SessionDep,
     request_id: str,
     rejection_reason: str,
-    admin: User = Depends(get_current_admin),
+    admin: CurrentUser
 ):
     """
     Админ отклоняет заявку.
@@ -56,9 +56,9 @@ async def reject_creator_request(
 @router.get("/requests")
 async def list_pending_requests(
     session: SessionDep,
+    admin: AdminUser,
     limit: int = 50,
     offset: int = 0,
-    admin: AdminUser,
 ):
     """Список ожидающих заявок (для админ-панели)."""
     from app.crud.creator_request import get_pending_requests

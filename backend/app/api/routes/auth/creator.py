@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import SessionDep
-from app.models.users import ArtistProfile
+from app.models.users import CreatorProfile
 from app.models.albums import Album
 from app.models.tracks import Track
 from app.schemas.search import AlbumSearchResult, TrackSearchResult
@@ -49,9 +49,9 @@ class ArtistProfileResponse(BaseModel):
 )
 async def get_artist(artist_id: uuid.UUID, session: SessionDep):
     result = await session.execute(
-        select(ArtistProfile)
-        .where(ArtistProfile.id == artist_id)
-        .options(selectinload(ArtistProfile.own_albums))
+        select(CreatorProfile)
+        .where(CreatorProfile.id == artist_id)
+        .options(selectinload(CreatorProfile.own_albums))
     )
     artist = result.scalar_one_or_none()
     if artist is None:
@@ -81,7 +81,7 @@ async def get_artist_tracks(
 ):
     # Verify artist exists
     artist_result = await session.execute(
-        select(ArtistProfile).where(ArtistProfile.id == artist_id)
+        select(CreatorProfile).where(CreatorProfile.id == artist_id)
     )
     if artist_result.scalar_one_or_none() is None:
         raise HTTPException(status_code=404, detail="Artist not found")
@@ -126,7 +126,7 @@ async def get_artist_albums(
     offset: int = Query(default=0, ge=0),
 ):
     artist_result = await session.execute(
-        select(ArtistProfile).where(ArtistProfile.id == artist_id)
+        select(CreatorProfile).where(CreatorProfile.id == artist_id)
     )
     if artist_result.scalar_one_or_none() is None:
         raise HTTPException(status_code=404, detail="Artist not found")
@@ -162,16 +162,16 @@ async def get_artist_popular_tracks(
     artist_id: uuid.UUID,
     session: SessionDep,
 ):
-    artist_result = await session.execute(
-        select(ArtistProfile.name).where(ArtistProfile.id == artist_id)
+    creator_result = await session.execute(
+        select(CreatorProfile.name).where(CreatorProfile.id == artist_id)
     )
-    artist_name = artist_result.scalar_one_or_none()
-    if artist_name is None:
-        raise HTTPException(status_code=404, detail="Artist not found")
+    creator_name = creator_result.scalar_one_or_none()
+    if creator_name is None:
+        raise HTTPException(status_code=404, detail="creator not found")
 
     result = await session.execute(
         select(Track)
-        .where(Track.artist == artist_name)
+        .where(Track.creator == creator_name)
         .order_by(Track.all_time_plays.desc())
         .limit(10)
     )

@@ -1,5 +1,5 @@
 from .album import router as album_routes
-from .artist import router as artist_routes
+from .creator import router as artist_routes
 from .charts import router as chart_routes
 from .library import router as library_routes
 from .playlists import router as playlist_routes

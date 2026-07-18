@@ -33,7 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.tracks import Track
 from app.models.albums import Album
-from app.models.users import ArtistProfile
+from app.models.users import CreatorProfile
 from app.schemas.search import (
     SearchResponse,
     TrackSearchResult,
@@ -135,7 +135,7 @@ class SearchService:
                 .where(
                     or_(
                         Track.title.ilike(pattern),
-                        Track.artist.ilike(pattern),
+                        Track.creator.ilike(pattern),
                         Track.genre.ilike(pattern),
                     )
                 )

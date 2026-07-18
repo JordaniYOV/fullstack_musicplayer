@@ -61,12 +61,12 @@ class KafkaConsumerService:
  
     def __init__(
         self,
-        bootstrap_servers: Optional[str] = None,
+        bootstrap_servers: str | None = None,
         group_id: str = CONSUMER_GROUP_ID,
     ) -> None:
         self._servers = bootstrap_servers or settings.kafka_bootstrap_servers
         self._group_id = group_id
-        self._consumer: Optional[AIOKafkaConsumer] = None
+        self._consumer: AIOKafkaConsumer | None = None
         self._handlers: dict[str, HandlerFn] = {}
         self._running = False
  

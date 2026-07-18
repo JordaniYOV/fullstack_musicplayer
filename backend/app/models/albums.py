@@ -4,8 +4,8 @@ from datetime import datetime
 from sqlmodel import SQLModel, Field, Relationship
 
 if TYPE_CHECKING:
-    from users import CreatorProfile
     from .tracks import Track
+    from users import CreatorProfile
 
 #Album's model
 class AlbumBase(SQLModel):
@@ -21,7 +21,7 @@ class Album(AlbumBase, table=True):
     creator_id: uuid.UUID = Field(foreign_key="creatorprofile.id", ondelete='CASCADE')
     cover_id: uuid.UUID = Field(foreign_key='albumscover.id', ondelete="CASCADE")
     
-    creator: "CreatorProfile" = Relationship(back_populates="own_albums")
+    creator_profile: "CreatorProfile" = Relationship(back_populates="own_albums")
     tracks: list["Track"] = Relationship(back_populates="album", cascade_delete=True)
     cover: "AlbumsCover" = Relationship(back_populates="album")
 

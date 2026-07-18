@@ -1,6 +1,4 @@
-from __future__ import annotations
-
-import uuid
+from uuid import uuid4, UUID
 
 from typing import TYPE_CHECKING
 from datetime import datetime, timedelta, date
@@ -8,14 +6,15 @@ from sqlalchemy import UniqueConstraint
 from sqlmodel import SQLModel, Field, Relationship, Index
 from pydantic import BaseModel
 
+from .albums import Album
+
 if TYPE_CHECKING:
-    from .users import CreatorProfile    
-    from .albums import Album
+    from .users import CreatorProfile
     from .playlists import PlaylistTrack
 
 
 class TrackBase(SQLModel):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
     title: str = Field(min_length=1, max_length=255)
     duration_sec: int = Field(ge=1)
     daily_plays: int = Field(default=0)
@@ -28,17 +27,17 @@ class TrackBase(SQLModel):
 
 class Track(TrackBase, table=True):
     created_at: datetime = Field(default_factory=datetime.now)
-    album_id: uuid.UUID | None = Field(foreign_key="album.id", default=None, ondelete='CASCADE')
-    creator_id: uuid.UUID | None = Field(foreign_key="creatorprofile.id", default=None, ondelete='SET NULL')
-    track_low_id: uuid.UUID | None = Field(foreign_key="tracklow.id", default=None, ondelete='SET NULL')
-    track_medium_id: uuid.UUID | None = Field(foreign_key="trackmedium.id", default=None, ondelete='SET NULL')
-    track_high_id: uuid.UUID | None = Field(foreign_key="trackhigh.id", default=None, ondelete='SET NULL')
+    album_id: UUID | None = Field(foreign_key="album.id", default=None, ondelete='CASCADE')
+    creator_id: UUID = Field(foreign_key="creatorprofile.id", ondelete='CASCADE')
+    track_low_id: UUID = Field(foreign_key="tracklow.id")
+    track_medium_id: UUID = Field(foreign_key="trackmedium.id")
+    track_high_id: UUID = Field(foreign_key="trackhigh.id")
 
 
-    # creator_profile: "CreatorProfile" | None = Relationship(back_populates="own_albums", sa_relationship_kwargs={"uselist": False})
-    track_low: "TrackLow" = Relationship(back_populates="track", cascade_delete=True)
-    track_medium: "TrackMedium" = Relationship(back_populates="track", cascade_delete=True)
-    track_high: "TrackHigh" = Relationship(back_populates="track", cascade_delete=True)
+    creator_profile: "CreatorProfile"= Relationship(back_populates="own_tracks", sa_relationship_kwargs={"uselist": False})
+    track_low: "TrackLow" = Relationship(back_populates="track", cascade_delete=True, sa_relationship_kwargs={"foreign_keys": "Track.track_low_id"})
+    track_medium: "TrackMedium" = Relationship(back_populates="track", cascade_delete=True, sa_relationship_kwargs={"foreign_keys": "Track.track_medium_id"})
+    track_high: "TrackHigh" = Relationship(back_populates="track", cascade_delete=True, sa_relationship_kwargs={"foreign_keys": "Track.track_high_id"})
     album: "Album" = Relationship(back_populates="tracks")
     playlists: list["PlaylistTrack"] = Relationship(back_populates="track")
     
@@ -46,41 +45,41 @@ class TrackQualityBase(SQLModel):
     audio_file: bytes
     audio_type: str 
     audio_size: int
-    track_id: uuid.UUID = Field(foreign_key="track.id", ondelete='CASCADE')
+    track_id: UUID = Field(foreign_key="track.id", ondelete='CASCADE')
     
 class TrackLow(TrackQualityBase, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
     track: "Track" = Relationship(back_populates='track_low')
 
 class TrackMedium(TrackQualityBase, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
     track: "Track" = Relationship(back_populates='track_medium')
 
 class TrackHigh(TrackQualityBase, table=True): 
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
     track: "Track" = Relationship(back_populates='track_high')
 
 class PlayEventBase(SQLModel): 
-    track_id: uuid.UUID = Field(default=None)
-    user_id: uuid.UUID = Field(default=None)
+    track_id: UUID = Field(default=None)
+    user_id: UUID = Field(default=None)
     duration_listened: int = Field(default=0)
     completed: bool = Field(default=False)
 
 class PlayEvent(PlayEventBase, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
     played_at: datetime = Field(default_factory=datetime.now)
 
 class PlayEventCreate(PlayEventBase): 
     pass
 
 class PlayEventResponse(PlayEventBase):
-    id: uuid.UUID
+    id: UUID
     played_at: datetime
 
 class DailyTop(SQLModel, table=True): 
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
     chart_date: date = Field(default_factory=date.today(), nullable=False)
-    track_id: uuid.UUID = Field(default=None, foreign_key="track.id", ondelete='CASCADE', nullable=False)
+    track_id: UUID = Field(default=None, foreign_key="track.id", ondelete='CASCADE', nullable=False)
     play_count: int = Field(default=0)
     unique_listeners: int = Field(default=0)
     avg_listen_duration: int = Field(default=0)
@@ -93,8 +92,8 @@ class DailyTop(SQLModel, table=True):
     )
 
 class WeeklyTop(SQLModel, table=True): 
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    track_id: uuid.UUID = Field(default=None, foreign_key="track.id", ondelete='CASCADE', nullable=False)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    track_id: UUID = Field(default=None, foreign_key="track.id", ondelete='CASCADE', nullable=False)
     year_week: str = Field(default=None)
     week_start: datetime = Field(default_factory=datetime.now)
     week_end: datetime = Field(default_factory=lambda: datetime.now() + timedelta(weeks=1))
@@ -108,8 +107,8 @@ class WeeklyTop(SQLModel, table=True):
     )
 
 class MonthlyTop(SQLModel, table=True): 
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    track_id: uuid.UUID = Field(default=None, foreign_key="track.id", ondelete='CASCADE', nullable=False)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    track_id: UUID = Field(default=None, foreign_key="track.id", ondelete='CASCADE', nullable=False)
     year_month: str = Field(default=None)
     month_start: datetime = Field(default_factory=datetime.now)
     month_end: datetime = Field(default_factory=lambda: datetime.now() + timedelta(weeks=4))
@@ -123,7 +122,7 @@ class MonthlyTop(SQLModel, table=True):
 
 class ChartEntry(BaseModel): 
     rank: int = Field(..., ge=1, le=100)
-    track_id: uuid.UUID
+    track_id: UUID
     title: str
     creator: str
     play_count: int
@@ -139,7 +138,7 @@ class ChartResponse(BaseModel):
     total_plays: int
 
 class TrendingTrack(BaseModel): 
-    track_id: uuid.UUID
+    track_id: UUID
     title: str
     creator: str
     current_rank: int

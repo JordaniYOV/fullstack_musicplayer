@@ -9,5 +9,4 @@ from .tracks import Track
 from .playlists import Playlist
 from .users import User
 
-
 __all__ = ["SQLModel", "Album", "Track", "Playlist", "User"]

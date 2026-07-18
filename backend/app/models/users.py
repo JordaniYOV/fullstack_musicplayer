@@ -1,13 +1,14 @@
-from __future__ import annotations
+# from __future__ import annotations
 
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 from datetime import datetime
 from enum import Enum
 from sqlmodel import SQLModel, Field, Relationship, JSON, Column
 from pydantic import EmailStr
 
 if TYPE_CHECKING:
+    from ..schemas.creator import CreatorProfileRequestStatus
     from .tracks import Track
     from .albums import Album
     from .playlists import Playlist
@@ -44,8 +45,8 @@ class User(UserBase, table=True):
     own_playlists: list["Playlist"] = Relationship(back_populates="owner")
     liked_albums: list[uuid.UUID] | None = Field(default=None, sa_column=Column(JSON))
 
-    creator_profile: "CreatorProfile" | None = Relationship(back_populates="user", sa_relationship_kwargs={"uselist": False})
-    admin_profile: "AdminProfile" | None = Relationship(back_populates="user", sa_relationship_kwargs={"uselist": False})
+    creator_profile: Optional["CreatorProfile"] = Relationship(back_populates="user", sa_relationship_kwargs={"uselist": False})
+    admin_profile: Optional["AdminProfile"] = Relationship(back_populates="user", sa_relationship_kwargs={"uselist": False})
 
     @property 
     def is_staff(self) -> bool:
@@ -81,6 +82,7 @@ class CreatorProfile(SQLModel, table=True):
     total_plays: int | None = Field(default=0)
     followers: int | None = Field(default=0)
 
+    own_tracks: list["Track"] = Relationship(back_populates="creator_profile", cascade_delete=True)
     own_albums: list["Album"] = Relationship(back_populates="creator", cascade_delete=True)
     user: User = Relationship(back_populates="creator_profile", sa_relationship_kwargs={"uselist": False})
 
@@ -91,7 +93,7 @@ class CreatorProfileRequest(SQLModel):
     email: EmailStr
     bio: str | None = Field(default=None)
     type: CreatorType = Field(default=CreatorType.ARTIST)
-    status: CreatorProfileRequestStatus
+    status: "CreatorProfileRequestStatus"
     created_at: datetime = Field(default_factory=datetime.now())
     processed_at: datetime | None = Field(default=None)
     processed_by: uuid.UUID | None = Field(default=None)

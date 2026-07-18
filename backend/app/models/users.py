@@ -83,7 +83,7 @@ class CreatorProfile(SQLModel, table=True):
     followers: int | None = Field(default=0)
 
     own_tracks: list["Track"] = Relationship(back_populates="creator_profile", cascade_delete=True)
-    own_albums: list["Album"] = Relationship(back_populates="creator", cascade_delete=True)
+    own_albums: list["Album"] = Relationship(back_populates="creator_profile", cascade_delete=True)
     user: User = Relationship(back_populates="creator_profile", sa_relationship_kwargs={"uselist": False})
 
 class CreatorProfileRequest(SQLModel):

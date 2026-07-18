@@ -7,7 +7,7 @@ from ..models.users import UserRole
 class UserBase(BaseModel):
     username: str
     email: str
-    role: UserRole
+    role: UserRole = UserRole.USER
 
 # Properties to receive via API on creation
 class UserCreate(UserBase):

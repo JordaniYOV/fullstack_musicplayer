@@ -35,7 +35,7 @@ class Playlist(PlaylistBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
     owner_id: uuid.UUID = Field(foreign_key="user.id")
-    owner: "User" = Relationship(back_populates="playlists")
+    owner: "User" = Relationship(back_populates="own_playlists")
     tracks: list["PlaylistTrack"] = Relationship(back_populates="playlist")
 
 # Properties to recieve via API

@@ -7,19 +7,18 @@ request instead of three.
 """
 from __future__ import annotations
 
-import uuid
-from typing import Optional
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
 
 class TrackSearchResult(BaseModel):
-    id: uuid.UUID
+    id: UUID
     title: str
     creator: str
     genre: str
     duration_sec: int
-    album_id: Optional[uuid.UUID]
+    album_id: UUID | None = None
     all_time_plays: int
     likes: int
 
@@ -28,7 +27,7 @@ class TrackSearchResult(BaseModel):
 
 
 class AlbumSearchResult(BaseModel):
-    id: uuid.UUID
+    id: UUID
     album_name: str
     creator_name: str
     year_release: int
@@ -40,22 +39,21 @@ class AlbumSearchResult(BaseModel):
 
 
 class CreatorSearchResult(BaseModel):
-    id: uuid.UUID
+    id: UUID
     name: str
-    bio: Optional[str]
+    bio: str | None = None
     verified: bool
-    monthly_listeners: Optional[int]
-    followers: Optional[int]
+    monthly_listeners: int | None = None
+    followers: int | None = None
 
     class Config:
         from_attributes = True
-
 
 class SearchResponse(BaseModel):
     query: str
     tracks: list[TrackSearchResult] = Field(default_factory=list)
     albums: list[AlbumSearchResult] = Field(default_factory=list)
-    creator: list[ArtistSearchResult] = Field(default_factory=list)
+    creator: list[CreatorSearchResult] = Field(default_factory=list)
     total_tracks: int = 0
     total_albums: int = 0
     total_artists: int = 0

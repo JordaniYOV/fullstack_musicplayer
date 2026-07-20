@@ -6,16 +6,19 @@ from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from app.core.security import get_password_hash, verify_password
 
-from app.models.users import User
+from app.models.users import User, UserRole
 from app.schemas.user import UserCreate, UserUpdate
 
-async def create_user(*, session: AsyncSession, user_create: UserCreate) -> User: 
+async def create_user(*, session: AsyncSession, user_create: UserCreate) -> User:
+    user_dict = user_create.model_dump(exclude_none=True)
     db_obj = User.model_validate(
-        user_create, update={"hashed_password": get_password_hash(user_create.password)}
+        user_dict, update={"hashed_password": get_password_hash(user_create.password)}
     )
+
     session.add(db_obj)
     await session.commit()
     await session.refresh(db_obj)
+
     return db_obj
 
 async def update_user(*, session: AsyncSession, db_user: User, user_in: UserUpdate) -> Any: 

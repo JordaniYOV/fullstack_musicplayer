@@ -54,8 +54,12 @@ def configure_logging(debug: bool = False):
 
     logging.basicConfig(
         format="%(message)s", 
-        stream=sys.stdout,
+        # stream=sys.stdout,
         level=logging.DEBUG if debug else logging.INFO,
+        handlers=[
+        logging.FileHandler("app.log"),  # ← логи пишутся сюда
+        logging.StreamHandler(),         # ← и в консоль
+    ],
     )
 
     formatter = structlog.stdlib.ProcessorFormatter(

@@ -1,10 +1,12 @@
 # from __future__ import annotations
 
 import uuid
+import sqlalchemy as sa
 from typing import TYPE_CHECKING, Optional
 from datetime import datetime
 from enum import Enum
 from sqlmodel import SQLModel, Field, Relationship, JSON, Column
+from sqlalchemy import Enum as SAEnum
 from pydantic import EmailStr
 
 if TYPE_CHECKING:
@@ -29,7 +31,13 @@ class UserBase(SQLModel):
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = Field(default=False, description="False if user has not confirmed email yet or has been deactivated")
     has_subscription: bool = Field(default=False, description="True if user has an active subscription")
-    role: UserRole = Field(default=UserRole.USER)
+    role: UserRole = Field(
+        default=UserRole.USER, 
+        sa_column=sa.Column(SAEnum(
+            UserRole, values_callable=lambda x: [e.value for e in x]),
+            default=UserRole.USER, 
+            nullable=False
+    ))
 
 # DB model
 class User(UserBase, table=True):

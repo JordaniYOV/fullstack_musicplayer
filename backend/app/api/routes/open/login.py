@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -28,15 +27,15 @@ async def login_access_token(
     )
     if not User:
         raise HTTPException(status_code=400, detail="Inccorernt email or password")
-    elif not User.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
+    # elif not User.is_active:
+    #     raise HTTPException(status_code=400, detail="Inactive user")
     
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     refersh_token_expires = timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     scopes = [s.value for s in RoleScopeSevice.get_scopes(User.role.value)]
    
     access_token=security.create_access_token(subject=User.id, expires_delta=access_token_expires, scopes=scopes, role=User.role.value)
-    refresh_token=security.create_refresh_token(subject=User.id, expires_delta=refersh_token_expires)
+    refresh_token=security.create_refresh_token(subject=User.id, expires_delta=refersh_token_expires, user_id=User.id, session=session)
     
     return Token(
         access_token=access_token,

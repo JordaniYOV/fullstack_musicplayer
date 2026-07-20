@@ -1,13 +1,13 @@
 import uuid
 
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
 
 from ..models.users import UserRole
 
 class UserBase(BaseModel):
     username: str
     email: str
-    role: UserRole = UserRole.USER
+    role: UserRole | None = None
 
 # Properties to receive via API on creation
 class UserCreate(UserBase):

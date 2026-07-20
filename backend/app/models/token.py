@@ -5,7 +5,7 @@ from sqlmodel import SQLModel, Field
 
 
 class RefreshToken(SQLModel, table=True):
-    id: UUID | None = Field(default=None, primary_key=True)
+    id: UUID = Field(primary_key=True)
     user_id: UUID = Field(foreign_key="user.id")
     token_hash: str = Field(index=True)
     expires_at: datetime 

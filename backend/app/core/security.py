@@ -1,10 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from uuid import UUID
+from sqlalchemy.ext.asyncio.session import AsyncSession
 
 import jwt
 from passlib.context import CryptContext
 
 from app.core.config import settings
+from app.models.token import RefreshToken
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -18,15 +21,26 @@ def create_access_token(subject: str | Any, scopes: list[str], role: str,  expir
 def create_refresh_token(
         subject: str | Any,
         expires_delta: timedelta, 
+        user_id: UUID, 
+        session: AsyncSession,
 ) -> str:
     "Create jwt refresh token"
     expire = datetime.now(timezone.utc) + expires_delta
     to_encode = {
-        "ext": expire,
+        "ext":  int(expire.timestamp()),
         "type": "refresh",
         "sub": str(subject),
     }
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+    token = RefreshToken(
+        user_id=user_id, 
+        token_hash=encoded_jwt,
+        expires_at=expire,
+    )
+    session.add(token)
+    session.commit()
+
     return encoded_jwt
 
 def decode_token(token: str, expected_type: str = "access") -> dict[str, Any]:

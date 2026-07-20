@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from app.crud import user
 from app.schemas.user import UserRegister, UserCreate, UserPublic
 from app.api.deps import SessionDep
+from app.models.users import UserRole
 
 router = APIRouter()
 
@@ -16,6 +17,11 @@ async def register_user(session: SessionDep, user_in: UserRegister) -> Any:
             status_code=400, 
             detail="The user with this email already exists in the system",
         )    
-    user_create = UserCreate.model_validate(user_in)
+    user_create = UserCreate(
+        email=user_in.email,
+        password=user_in.password,
+        username=user_in.username,
+        role=UserRole.USER
+    )
     User = await user.create_user(session=session, user_create=user_create)
     return User

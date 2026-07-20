@@ -25,7 +25,7 @@ from app.models.users import UserRole
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl="/login/access-token",
-     scopes={
+    scopes={
         "user:profile:read": "Read own profile",
         "user:profile:update": "Update own profile",
         "user:library:read": "Read library",

@@ -156,6 +156,15 @@ class PlaylistService:
                     track_count=count,
                 )
             )
+        logger.debug(
+            "user_playlists_read",
+            extra={
+                "owner_id": str(owner_id),
+                "count": len(summaries),
+                "limit": limit,
+                "offset": offset,
+            },
+        )
         return summaries
 
     async def get_public_playlists(
@@ -186,6 +195,10 @@ class PlaylistService:
                     track_count=count,
                 )
             )
+        logger.debug(
+            "public_playlists_read",
+            extra={"count": len(summaries), "limit": limit, "offset": offset},
+        )
         return summaries
 
     # Update
@@ -386,4 +399,9 @@ class PlaylistService:
         result = await self.session.execute(
             select(func.count(PlaylistTrack)).where(PlaylistTrack.playlist_id == playlist_id)
         )
-        return result.scalar_one() or 0
+        count = result.scalar_one() or 0
+        logger.debug(
+            "track_count_read",
+            extra={"playlist_id": str(playlist_id), "track_count": count},
+        )
+        return count

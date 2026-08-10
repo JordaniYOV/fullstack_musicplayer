@@ -1,6 +1,11 @@
 from dataclasses import dataclass
 from enum import Enum
 
+from app.logging_config import get_logger
+
+logger = get_logger("app.core.services.role_scope", service="RoleScopeService")
+
+
 class Scope(str, Enum):
     """Permission scopes. Pure data, no business logic"""
 
@@ -57,6 +62,7 @@ class Scope(str, Enum):
         try:
             return cls(value)
         except ValueError:
+            logger.warning("invalid_scope", extra={"scope": value})
             raise ValueError(f"Invalid scope: {value}")
         
 
@@ -102,6 +108,7 @@ class RoleScopeSevice:
         """Resolve wildcard patterns to concrete scopes."""
         config = cls._CONFIG.get(role)
         if not config:
+            logger.debug("role_unknown", extra={"role": role})
             return set()
         
         result: set[Scope] = set()
@@ -120,6 +127,10 @@ class RoleScopeSevice:
                 except ValueError: 
                     continue
         
+        logger.debug(
+            "scopes_resolved",
+            extra={"role": role, "scope_count": len(result)},
+        )
         return result
     
     @classmethod
@@ -127,9 +138,19 @@ class RoleScopeSevice:
         """Check if role has required scope(s)."""
         role_scopes = cls.get_scopes(role)
         required_set = {required} if isinstance(required, Scope) else required
-        return required_set.issubset(role_scopes)
+        granted = required_set.issubset(role_scopes)
+        if not granted:
+            logger.warning(
+                "permission_denied",
+                extra={
+                    "role": role,
+                    "required": [s.value for s in required_set],
+                },
+            )
+        return granted
     
     @classmethod
     def add_role(cls, name: str, patterns: set[str]) -> None:
         """Dynamic role creation (e.g., from admin panel)."""
         cls._CONFIG[name] = RoleConfig(name=name, scope_patterns=patterns)
+        logger.info("role_added", extra={"role": name, "pattern_count": len(patterns)})

@@ -76,7 +76,7 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
             detail="Could not validate credentials",
         )
     
-    token_scopes = set(token.get("scopes", []))
+    token_scopes = set(token_data.scopes if token_data.scopes else [])
     required_scopes = set(security_scopes.scopes)
 
     if required_scopes and not required_scopes.issubset(token_scopes):
@@ -88,7 +88,7 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
         select(User)
         .where(User.id == token_data.sub)
         .options(
-            selectinload(User.artist_profile), 
+            selectinload(User.creator_profile), 
             selectinload(User.admin_profile),
         )
     )

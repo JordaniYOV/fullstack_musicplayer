@@ -128,6 +128,10 @@ class LikeService:
         """Return Track objects for every track in user's liked_songs list."""
         user = await self._get_user(user_id)
         if not user or not user.liked_songs:
+            logger.debug(
+                "liked_tracks_empty",
+                extra={"user_id": str(user_id)},
+            )
             return []
 
         liked_ids = [
@@ -136,6 +140,10 @@ class LikeService:
         # Respect pagination on the liked list first, then fetch tracks
         page_ids = liked_ids[offset: offset + limit]
         if not page_ids:
+            logger.debug(
+                "liked_tracks_page_empty",
+                extra={"user_id": str(user_id), "offset": offset, "limit": limit},
+            )
             return []
 
         result = await self.session.execute(
@@ -143,7 +151,18 @@ class LikeService:
         )
         tracks = result.scalars().all()
         track_map = {str(t.id): t for t in tracks}
-        return [track_map[tid] for tid in [str(i) for i in page_ids] if tid in track_map]
+        liked = [track_map[tid] for tid in [str(i) for i in page_ids] if tid in track_map]
+        logger.debug(
+            "liked_tracks_read",
+            extra={
+                "user_id": str(user_id),
+                "total_liked": len(liked_ids),
+                "returned": len(liked),
+                "offset": offset,
+                "limit": limit,
+            },
+        )
+        return liked
 
     async def is_track_liked(
         self,
@@ -153,7 +172,12 @@ class LikeService:
         user = await self._get_user(user_id)
         if not user:
             return False
-        return str(track_id) in (user.liked_songs or [])
+        liked = str(track_id) in (user.liked_songs or [])
+        logger.debug(
+            "track_liked_check",
+            extra={"user_id": str(user_id), "track_id": str(track_id), "liked": liked},
+        )
+        return liked
 
     # Album likes
 
@@ -215,11 +239,19 @@ class LikeService:
     ) -> list[Album]:
         user = await self._get_user(user_id)
         if not user or not user.albums:
+            logger.debug(
+                "liked_albums_empty",
+                extra={"user_id": str(user_id)},
+            )
             return []
 
         album_ids = [uuid.UUID(aid) for aid in (user.albums or [])]
         page_ids = album_ids[offset: offset + limit]
         if not page_ids:
+            logger.debug(
+                "liked_albums_page_empty",
+                extra={"user_id": str(user_id), "offset": offset, "limit": limit},
+            )
             return []
 
         result = await self.session.execute(
@@ -227,7 +259,18 @@ class LikeService:
         )
         albums = result.scalars().all()
         album_map = {str(a.id): a for a in albums}
-        return [album_map[aid] for aid in [str(i) for i in page_ids] if aid in album_map]
+        liked = [album_map[aid] for aid in [str(i) for i in page_ids] if aid in album_map]
+        logger.debug(
+            "liked_albums_read",
+            extra={
+                "user_id": str(user_id),
+                "total_saved": len(album_ids),
+                "returned": len(liked),
+                "offset": offset,
+                "limit": limit,
+            },
+        )
+        return liked
 
 
     # Artist follow

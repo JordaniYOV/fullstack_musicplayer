@@ -1,0 +1,56 @@
+# Dependencies
+backend/venv/
+backend/.venv/
+backend/node_modules/
+frontend/node_modules/
+node_modules/
+
+# Build outputs
+backend/dist/
+backend/build/
+frontend/dist/
+frontend/build/
+frontend/.next/
+frontend/out/
+
+# Cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+frontend/.turbo/
+frontend/.cache/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Large/generated files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+poetry.lock
+*.min.js
+*.min.css
+coverage/

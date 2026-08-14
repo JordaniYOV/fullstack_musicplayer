@@ -13,8 +13,8 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from app.core.services.like import LikeService
-from app.models.users import User, UserCreate
-from app.models.artists import Artist
+from app.models.users import User
+from app.models.users import CreatorProfile
 from app.models.albums import Album, AlbumsCover
 from app.models.tracks import Track
 
@@ -22,53 +22,37 @@ pytestmark = pytest.mark.asyncio
 
 
 # Fixtures 
-
 @pytest_asyncio.fixture
 async def user(async_session) -> User:
     u = User(
         email=f"test_{uuid.uuid4().hex[:8]}@example.com",
         hashed_password="hashed",
-        full_name="Test User",
+        username="Test User",
         is_active=True,
-        is_superuser=False,
         liked_songs=[],
-        albums=[],
+        liked_albums=[],
     )
     async_session.add(u)
     await async_session.commit()
     await async_session.refresh(u)
     return u
 
+@pytest_asyncio.fixture
+async def creator(async_session, sample_creators) -> CreatorProfile:
+    return sample_creators[0]
 
 @pytest_asyncio.fixture
-async def artist(async_session) -> Artist:
-    a = Artist(
-        name="Test Artist",
-        photo=b"img",
-        image_type="image/jpeg",
-        verified=False,
-        monthly_listeners=0,
-        plays=0,
-        followers=0,
-    )
-    async_session.add(a)
-    await async_session.commit()
-    await async_session.refresh(a)
-    return a
-
-
-@pytest_asyncio.fixture
-async def album(async_session, artist) -> Album:
+async def album(async_session, creator) -> Album:
     cover = AlbumsCover(album_cover=b"cover", cover_type="image/jpeg")
     async_session.add(cover)
     await async_session.flush()
 
     a = Album(
         album_name="Test Album",
-        artist_name=artist.name,
+        creator_name=creator.name,
         total_tracks=1,
         year_release=2024,
-        artist_id=artist.id,
+        creator_id=creator.id,
         cover_id=cover.id,
         play_count=0,
     )
@@ -200,7 +184,7 @@ async def test_like_album_success(svc, user, album, async_session):
     assert ok is True
 
     await async_session.refresh(user)
-    assert str(album.id) in (user.albums or [])
+    assert str(album.id) in (user.liked_albums or [])
 
 
 async def test_like_album_duplicate_raises(svc, user, album):
@@ -215,7 +199,7 @@ async def test_unlike_album_success(svc, user, album, async_session):
     assert ok is True
 
     await async_session.refresh(user)
-    assert str(album.id) not in (user.albums or [])
+    assert str(album.id) not in (user.liked_albums or [])
 
 
 async def test_unlike_album_not_saved_raises(svc, user, album):
@@ -237,45 +221,45 @@ async def test_get_liked_albums_returns_list(svc, user, album):
 
 # follow_artist / unfollow_artist 
 
-async def test_follow_artist_increments_followers(svc, user, artist, async_session):
-    before = artist.followers or 0
-    ok = await svc.follow_artist(user.id, artist.id)
+async def test_follow_artist_increments_followers(svc, user, creator, async_session):
+    before = creator.followers or 0
+    ok = await svc.follow_creator(user.id, creator.id)
     assert ok is True
 
-    result = await async_session.execute(select(Artist).where(Artist.id == artist.id))
+    result = await async_session.execute(select(CreatorProfile).where(CreatorProfile.id == creator.id))
     refreshed = result.scalar_one()
     assert refreshed.followers == before + 1
 
 
 async def test_follow_artist_unknown_returns_false(svc, user):
-    ok = await svc.follow_artist(user.id, uuid.uuid4())
+    ok = await svc.follow_creator(user.id, uuid.uuid4())
     assert ok is False
 
 
-async def test_unfollow_artist_decrements_followers(svc, user, artist, async_session):
-    await svc.follow_artist(user.id, artist.id)
+async def test_unfollow_artist_decrements_followers(svc, user, creator, async_session):
+    await svc.follow_creator(user.id, creator.id)
 
-    result = await async_session.execute(select(Artist).where(Artist.id == artist.id))
+    result = await async_session.execute(select(CreatorProfile).where(CreatorProfile.id == creator.id))
     after_follow = result.scalar_one().followers
     print(after_follow)
-    await svc.unfollow_artist(user.id, artist.id)
+    await svc.unfollow_creator(user.id, creator.id)
 
-    result2 = await async_session.execute(select(Artist).where(Artist.id == artist.id))
+    result2 = await async_session.execute(select(CreatorProfile).where(CreatorProfile.id == creator.id))
     after_unfollow = result2.scalar_one().followers
     print(after_unfollow)
     assert after_unfollow == after_follow - 1
 
 
-async def test_unfollow_artist_followers_never_goes_below_zero(svc, user, artist, async_session):
+async def test_unfollow_artist_followers_never_goes_below_zero(svc, user, creator, async_session):
     # Artist has 0 followers — unfollow should clamp at 0
-    ok = await svc.unfollow_artist(user.id, artist.id)
+    ok = await svc.unfollow_creator(user.id, creator.id)
     assert ok is True
 
-    result = await async_session.execute(select(Artist).where(Artist.id == artist.id))
+    result = await async_session.execute(select(CreatorProfile).where(CreatorProfile.id == creator.id))
     refreshed = result.scalar_one()
     assert (refreshed.followers or 0) >= 0
 
 
 async def test_unfollow_artist_unknown_returns_false(svc, user):
-    ok = await svc.unfollow_artist(user.id, uuid.uuid4())
+    ok = await svc.unfollow_creator(user.id, uuid.uuid4())
     assert ok is False

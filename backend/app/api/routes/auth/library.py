@@ -95,7 +95,7 @@ async def get_liked_tracks(
         TrackSearchResult(
             id=t.id,
             title=t.title,
-            artist=t.artist,
+            creator=t.creator,
             genre=t.genre,
             duration_sec=t.duration_sec,
             album_id=t.album_id,
@@ -185,7 +185,7 @@ async def get_saved_albums(
         AlbumSearchResult(
             id=a.id,
             album_name=a.album_name,
-            artist_name=a.artist_name,
+            creator_name=a.creator_name,
             year_release=a.year_release,
             total_tracks=a.total_tracks,
             play_count=a.play_count,
@@ -197,38 +197,38 @@ async def get_saved_albums(
 # Artist follows
 
 @router.post(
-    "/artists/{artist_id}/follow",
+    "/creators/{creator_id}/follow",
     response_model=Message,
-    summary="Follow an artist",
+    summary="Follow an creator",
 )
 async def follow_artist(
-    artist_id: uuid.UUID,
+    creator_id: uuid.UUID,
     current_user: CurrentUser,
     session: SessionDep,
 ):
-    ok = await _svc(session).follow_artist(
+    ok = await _svc(session).follow_creator(
         user_id=current_user.id,
-        artist_id=artist_id,
+        creator_id=creator_id,
     )
     if not ok:
-        raise HTTPException(status_code=404, detail="Artist not found")
-    return Message(message="Now following artist")
+        raise HTTPException(status_code=404, detail="Creator not found")
+    return Message(message="Now following creator")
 
 
 @router.delete(
-    "/artists/{artist_id}/follow",
+    "/creators/{creator_id}/follow",
     response_model=Message,
     summary="Unfollow an artist",
 )
 async def unfollow_artist(
-    artist_id: uuid.UUID,
+    creator_id: uuid.UUID,
     current_user: CurrentUser,
     session: SessionDep,
 ):
-    ok = await _svc(session).unfollow_artist(
+    ok = await _svc(session).unfollow_creator(
         user_id=current_user.id,
-        artist_id=artist_id,
+        creator_id=creator_id,
     )
     if not ok:
-        raise HTTPException(status_code=404, detail="Artist not found")
-    return Message(message="Unfollowed artist")
+        raise HTTPException(status_code=404, detail="Creator not found")
+    return Message(message="Unfollowed creator")

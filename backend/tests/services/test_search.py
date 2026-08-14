@@ -13,8 +13,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.services.search import SearchService, ENTITY_TRACK, ENTITY_ALBUM, ENTITY_ARTIST
-from app.models.artists import Artist
+from app.core.services.search import SearchService, ENTITY_TRACK, ENTITY_ALBUM, ENTITY_CREATOR
+from app.models.users import CreatorProfile, User, UserRole
 from app.models.albums import Album, AlbumsCover
 
 pytestmark = pytest.mark.asyncio
@@ -26,35 +26,22 @@ pytestmark = pytest.mark.asyncio
 async def svc(async_session) -> SearchService:
     return SearchService(async_session)
 
+@pytest_asyncio.fixture
+async def creator_fixture(async_session, sample_creators) -> CreatorProfile:
+    return sample_creators[0]
 
 @pytest_asyncio.fixture
-async def artist_fixture(async_session) -> Artist:
-    a = Artist(
-        name="Queen",
-        photo=b"img",
-        image_type="image/jpeg",
-        verified=True,
-        monthly_listeners=50_000_000,
-        followers=10_000_000,
-    )
-    async_session.add(a)
-    await async_session.commit()
-    await async_session.refresh(a)
-    return a
-
-
-@pytest_asyncio.fixture
-async def album_fixture(async_session, artist_fixture) -> Album:
+async def album_fixture(async_session, creator_fixture) -> Album:
     cover = AlbumsCover(album_cover=b"cover", cover_type="image/jpeg")
     async_session.add(cover)
     await async_session.flush()
 
     a = Album(
         album_name="A Night at the Opera",
-        artist_name="Queen",
+        creator_name="Queen",
         total_tracks=12,
         year_release=1975,
-        artist_id=artist_fixture.id,
+        creator_id=creator_fixture.id,
         cover_id=cover.id,
         play_count=999_999,
     )
@@ -73,11 +60,11 @@ async def test_search_tracks_by_title(svc, sample_tracks):
     assert any("Bohemian" in t for t in titles)
 
 
-async def test_search_tracks_by_artist(svc, sample_tracks):
+async def test_search_tracks_by_creator(svc, sample_tracks):
     """Searching 'Queen' matches the artist field."""
     result = await svc.search("Queen", types={ENTITY_TRACK})
     assert result.total_tracks >= 1
-    assert all(t.artist == "Queen" for t in result.tracks)
+    assert all(t.creator == "Queen" for t in result.tracks)
 
 
 async def test_search_tracks_by_genre(svc, sample_tracks):
@@ -109,7 +96,7 @@ async def test_search_tracks_result_shape(svc, sample_tracks):
     t = result.tracks[0]
     assert t.id is not None
     assert t.title
-    assert t.artist
+    assert t.creator
     assert t.duration_sec > 0
     assert t.genre
 
@@ -160,35 +147,35 @@ async def test_search_albums_result_shape(svc, album_fixture):
     assert a.year_release > 0
 
 
-# Artist search 
+# Creator search 
 
-async def test_search_artists_by_name(svc, artist_fixture):
-    result = await svc.search("Queen", types={ENTITY_ARTIST})
-    assert result.total_artists >= 1
-    names = [a.name for a in result.artists]
+async def test_search_creators_by_name(svc, creator_fixture):
+    result = await svc.search("Queen", types={ENTITY_CREATOR})
+    assert result.total_creators >= 1
+    names = [a.name for a in result.creators]
     assert "Queen" in names
 
 
-async def test_search_artists_no_match(svc):
-    result = await svc.search("zzznomatchartist", types={ENTITY_ARTIST})
-    assert result.total_artists == 0
+async def test_search_creators_no_match(svc):
+    result = await svc.search("zzznomatchartist", types={ENTITY_CREATOR})
+    assert result.total_creators == 0
 
 
-async def test_search_artists_result_shape(svc, artist_fixture):
-    result = await svc.search("Queen", types={ENTITY_ARTIST})
-    a = result.artists[0]
+async def test_search_creators_result_shape(svc, creator_fixture):
+    result = await svc.search("Queen", types={ENTITY_CREATOR})
+    a = result.creators[0]
     assert a.id is not None
     assert a.name
     assert isinstance(a.verified, bool)
 
 # Unified search (all types) 
 
-async def test_search_all_types_returns_all_buckets(svc, sample_tracks, album_fixture, artist_fixture):
+async def test_search_all_types_returns_all_buckets(svc, sample_tracks, album_fixture, creator_fixture):
     result = await svc.search("Queen")
     # tracks has "Bohemian Rhapsody" by Queen; albums has "A Night at the Opera" by Queen; artist is Queen
     assert isinstance(result.tracks, list)
     assert isinstance(result.albums, list)
-    assert isinstance(result.artists, list)
+    assert isinstance(result.creators, list)
 
 
 async def test_search_response_has_query_field(svc, sample_tracks):
@@ -198,20 +185,20 @@ async def test_search_response_has_query_field(svc, sample_tracks):
 
 # Type filtering
 
-async def test_search_only_tracks_returns_no_albums_or_artists(svc, sample_tracks, album_fixture):
+async def test_search_only_tracks_returns_no_albums_or_creators(svc, sample_tracks, album_fixture):
     result = await svc.search("Queen", types={ENTITY_TRACK})
     assert result.albums == []
-    assert result.artists == []
+    assert result.creators == []
 
 
-async def test_search_only_albums_returns_no_tracks_or_artists(svc, album_fixture):
+async def test_search_only_albums_returns_no_tracks_or_creators(svc, album_fixture):
     result = await svc.search("Queen", types={ENTITY_ALBUM})
     assert result.tracks == []
-    assert result.artists == []
+    assert result.creators == []
 
 
-async def test_search_tracks_and_artists_no_albums(svc, sample_tracks, artist_fixture):
-    result = await svc.search("Queen", types={ENTITY_TRACK, ENTITY_ARTIST})
+async def test_search_tracks_and_creators_no_albums(svc, sample_tracks, creator_fixture):
+    result = await svc.search("Queen", types={ENTITY_TRACK, ENTITY_CREATOR})
     assert result.albums == []
 
 
@@ -234,7 +221,7 @@ async def test_search_empty_query_returns_empty(svc):
     result = await svc.search("")
     assert result.tracks == []
     assert result.albums == []
-    assert result.artists == []
+    assert result.creators == []
 
 
 async def test_search_whitespace_query_returns_empty(svc):
@@ -259,8 +246,8 @@ async def test_search_albums_db_error_returns_empty(async_session):
     assert result.albums == []
 
 
-async def test_search_artists_db_error_returns_empty(async_session):
+async def test_search_creators_db_error_returns_empty(async_session):
     svc = SearchService(async_session)
     with patch.object(async_session, "execute", side_effect=Exception("db down")):
-        result = await svc.search("queen", types={ENTITY_ARTIST})
-    assert result.artists == []
+        result = await svc.search("queen", types={ENTITY_CREATOR})
+    assert result.creators == []

@@ -1,4 +1,4 @@
-import jwt
+﻿import jwt
 import redis.asyncio as aioredis
 
 from typing import Annotated, AsyncGenerator
@@ -119,7 +119,7 @@ async def require_artist(
     current_user: Annotated[User, Security(get_current_user, scopes=["artist:profile:read"])],
 ) -> User:
     """Ensure user is artist or admin."""
-    if current_user.role != UserRole.Artist or not current_user.artist_profile:
+    if current_user.role != UserRole.CREATOR or not current_user.creator_profile:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Artist access required",
@@ -132,7 +132,7 @@ async def require_verified_artist(
     """Ensure user is verified artist."""
     if current_user.role == UserRole.ADMIN:
         return current_user
-    if current_user.role != UserRole.ARTIST or not current_user.artist_profile.artist_verified:
+    if current_user.role != UserRole.CREATOR or not current_user.creator_profile.verified:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Verified artist access required",

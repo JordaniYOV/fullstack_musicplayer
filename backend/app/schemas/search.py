@@ -53,7 +53,7 @@ class SearchResponse(BaseModel):
     query: str
     tracks: list[TrackSearchResult] = Field(default_factory=list)
     albums: list[AlbumSearchResult] = Field(default_factory=list)
-    creator: list[CreatorSearchResult] = Field(default_factory=list)
+    creators: list[CreatorSearchResult] = Field(default_factory=list)
     total_tracks: int = 0
     total_albums: int = 0
-    total_artists: int = 0
+    total_creators: int = 0

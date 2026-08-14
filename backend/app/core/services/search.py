@@ -88,7 +88,7 @@ class SearchService:
 
         tracks: list[TrackSearchResult] = []
         albums: list[AlbumSearchResult] = []
-        artists: list[CreatorSearchResult] = []
+        creators: list[CreatorSearchResult] = []
 
         if ENTITY_TRACK in active_types:
             tracks = await self._search_tracks(clean, limit)
@@ -97,16 +97,16 @@ class SearchService:
             albums = await self._search_albums(clean, limit)
 
         if ENTITY_CREATOR in active_types:
-            creator = await self._search_creators(clean, limit)
+            creators = await self._search_creators(clean, limit)
 
         response = SearchResponse(
             query=clean,
             tracks=tracks,
             albums=albums,
-            creator=creator,
+            creators=creators,
             total_tracks=len(tracks),
             total_albums=len(albums),
-            total_artists=len(artists),
+            total_creators=len(creators),
         )
 
         logger.info(
@@ -115,7 +115,7 @@ class SearchService:
                 "query": clean,
                 "total_tracks": response.total_tracks,
                 "total_albums": response.total_albums,
-                "total_artists": response.total_artists,
+                "total_creators": response.total_creators,
             },
         )
         return response
@@ -125,7 +125,7 @@ class SearchService:
  
     async def _search_tracks(self, query: str, limit: int) -> list[TrackSearchResult]:
         """
-        Match tracks where title OR artist ILIKE %query%.
+        Match tracks where title OR creator ILIKE %query%.
         Ranked by all_time_plays descending.
         """
         pattern = f"%{query}%"
@@ -152,7 +152,7 @@ class SearchService:
                 TrackSearchResult(
                     id=t.id,
                     title=t.title,
-                    creator=t.artist,
+                    creator=t.creator,
                     genre=t.genre,
                     duration_sec=t.duration_sec,
                     album_id=t.album_id,
@@ -170,7 +170,7 @@ class SearchService:
             return []
 
     async def _search_albums(self, query: str, limit: int) -> list[AlbumSearchResult]:
-        """Match albums where album_name OR artist_name ILIKE %query%."""
+        """Match albums where album_name OR creator_name ILIKE %query%."""
         pattern = f"%{query}%"
         try:
             result = await self.session.execute(
@@ -194,7 +194,7 @@ class SearchService:
                 AlbumSearchResult(
                     id=a.id,
                     album_name=a.album_name,
-                    creator_name=a.artist_name,
+                    creator_name=a.creator_name,
                     year_release=a.year_release,
                     total_tracks=a.total_tracks,
                     play_count=a.play_count,
@@ -224,11 +224,11 @@ class SearchService:
                 .order_by(CreatorProfile.followers.desc())
                 .limit(limit)
             )
-            artists = result.scalars().all()
+            creators = result.scalars().all()
 
             logger.debug(
-                "search_artists_result",
-                extra={"query": query, "count": len(artists)},
+                "search_creators_result",
+                extra={"query": query, "count": len(creators)},
             )
             return [
                 CreatorSearchResult(
@@ -239,11 +239,11 @@ class SearchService:
                     monthly_listeners=a.monthly_listeners,
                     followers=a.followers,
                 )
-                for a in artists
+                for a in creators
             ]
         except Exception as exc:
             logger.error(
-                "search_artists_error",
+                "search_creators_error",
                 extra={"query": query, "error": str(exc)},
                 exc_info=True,
             )

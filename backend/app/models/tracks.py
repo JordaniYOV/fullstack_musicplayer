@@ -29,9 +29,9 @@ class Track(TrackBase, table=True):
     created_at: datetime = Field(default_factory=datetime.now)
     album_id: UUID | None = Field(foreign_key="album.id", default=None, ondelete='CASCADE')
     creator_id: UUID = Field(foreign_key="creatorprofile.id", ondelete='CASCADE')
-    track_low_id: UUID = Field(foreign_key="tracklow.id")
-    track_medium_id: UUID = Field(foreign_key="trackmedium.id")
-    track_high_id: UUID = Field(foreign_key="trackhigh.id")
+    track_low_id: UUID | None = Field(foreign_key="tracklow.id")
+    track_medium_id: UUID | None = Field(foreign_key="trackmedium.id")
+    track_high_id: UUID | None = Field(foreign_key="trackhigh.id")
 
 
     creator_profile: "CreatorProfile"= Relationship(back_populates="own_tracks", sa_relationship_kwargs={"uselist": False})

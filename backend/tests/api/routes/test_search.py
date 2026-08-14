@@ -10,21 +10,24 @@ import uuid
 import pytest
 import pytest_asyncio
 
-from app.models.artists import Artist
+from app.models.users import CreatorProfile
+from ...utils.user import create_random_user
 from app.models.albums import Album, AlbumsCover
 
 
 # Fixtures 
 
 @pytest_asyncio.fixture
-async def search_artist(async_session) -> Artist:
-    a = Artist(
+async def search_creator(async_session) -> CreatorProfile:
+    u = create_random_user(async_session)
+
+    a = CreatorProfile(
         name="Radiohead",
-        photo=b"img",
-        image_type="image/jpeg",
         verified=True,
         monthly_listeners=5_000_000,
         followers=3_000_000,
+        user_id=u.id,
+        hashed_password=u.hashed_password,
     )
     async_session.add(a)
     await async_session.commit()
@@ -33,16 +36,16 @@ async def search_artist(async_session) -> Artist:
 
 
 @pytest_asyncio.fixture
-async def search_album(async_session, search_artist) -> Album:
+async def search_album(async_session, search_creator) -> Album:
     cover = AlbumsCover(album_cover=b"cover", cover_type="image/jpeg")
     async_session.add(cover)
     await async_session.flush()
     a = Album(
         album_name="OK Computer",
-        artist_name="Radiohead",
+        creator_name="Radiohead",
         total_tracks=12,
         year_release=1997,
-        artist_id=search_artist.id,
+        creator_id=search_creator.id,
         cover_id=cover.id,
         play_count=500_000,
     )
@@ -75,10 +78,10 @@ async def test_search_response_shape(async_client, sample_tracks):
     assert "query" in body
     assert "tracks" in body
     assert "albums" in body
-    assert "artists" in body
+    assert "creators" in body
     assert "total_tracks" in body
     assert "total_albums" in body
-    assert "total_artists" in body
+    assert "total_creators" in body
 
 
 async def test_search_query_reflected_in_response(async_client, sample_tracks):
@@ -95,11 +98,11 @@ async def test_search_finds_track_by_title(async_client, sample_tracks):
     assert any("Bohemian" in t for t in titles)
 
 
-async def test_search_finds_track_by_artist(async_client, sample_tracks):
+async def test_search_finds_track_by_creator(async_client, sample_tracks):
     resp = await async_client.get("/search?q=Nirvana&types=track")
     body = resp.json()
     assert body["total_tracks"] >= 1
-    assert all(t["artist"] == "Nirvana" for t in body["tracks"])
+    assert all(t["creator"] == "Nirvana" for t in body["tracks"])
 
 
 async def test_search_track_result_fields(async_client, sample_tracks):
@@ -108,7 +111,7 @@ async def test_search_track_result_fields(async_client, sample_tracks):
         t = resp.json()["tracks"][0]
         assert "id" in t
         assert "title" in t
-        assert "artist" in t
+        assert "creator" in t
         assert "duration_sec" in t
         assert "genre" in t
 
@@ -129,24 +132,24 @@ async def test_search_album_result_fields(async_client, search_album):
         a = resp.json()["albums"][0]
         assert "id" in a
         assert "album_name" in a
-        assert "artist_name" in a
+        assert "creator_name" in a
         assert "year_release" in a
 
 
 # Artist results
 
-async def test_search_finds_artist_by_name(async_client, search_artist):
-    resp = await async_client.get("/search?q=Radiohead&types=artist")
+async def test_search_finds_creator_by_name(async_client, search_creator):
+    resp = await async_client.get("/search?q=Radiohead&types=creator")
     body = resp.json()
-    assert body["total_artists"] >= 1
-    names = [a["name"] for a in body["artists"]]
+    assert body["total_creators"] >= 1
+    names = [a["name"] for a in body["creators"]]
     assert "Radiohead" in names
 
 
-async def test_search_artist_result_fields(async_client, search_artist):
-    resp = await async_client.get("/search?q=Radiohead&types=artist")
-    if resp.json()["total_artists"] > 0:
-        a = resp.json()["artists"][0]
+async def test_search_creator_result_fields(async_client, search_creator):
+    resp = await async_client.get("/search?q=Radiohead&types=creator")
+    if resp.json()["total_creators"] > 0:
+        a = resp.json()["creators"][0]
         assert "id" in a
         assert "name" in a
         assert "verified" in a
@@ -158,28 +161,28 @@ async def test_search_type_track_only(async_client, sample_tracks):
     resp = await async_client.get("/search?q=Queen&types=track")
     body = resp.json()
     assert body["albums"] == []
-    assert body["artists"] == []
+    assert body["creators"] == []
 
 
 async def test_search_type_album_only(async_client, search_album):
     resp = await async_client.get("/search?q=Radiohead&types=album")
     body = resp.json()
     assert body["tracks"] == []
-    assert body["artists"] == []
+    assert body["creators"] == []
 
 
-async def test_search_type_artist_only(async_client, search_artist):
-    resp = await async_client.get("/search?q=Radiohead&types=artist")
+async def test_search_type_creator_only(async_client, search_creator):
+    resp = await async_client.get("/search?q=Radiohead&types=creator")
     body = resp.json()
     assert body["tracks"] == []
     assert body["albums"] == []
 
 
-async def test_search_multiple_types(async_client, sample_tracks, search_artist):
-    resp = await async_client.get("/search?q=Queen&types=track,artist")
+async def test_search_multiple_types(async_client, sample_tracks, search_creator):
+    resp = await async_client.get("/search?q=Queen&types=track,creator")
     body = resp.json()
     assert body["albums"] == []
-    # tracks and artists can both have results
+    # tracks and creators can both have results
 
 
 async def test_search_invalid_type_returns_422(async_client):

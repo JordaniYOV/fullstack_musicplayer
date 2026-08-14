@@ -40,12 +40,12 @@ async def search(
         min_length=1,
         max_length=200,
         description="Search query string",
-        example="bohemian",
+        examples="bohemian",
     ),
     types: Optional[str] = Query(
         default=None,
         description="Comma-separated entity types: track, album, artist. Default: all.",
-        example="track,artist",
+        examples="track,artist",
     ),
     limit: int = Query(
         default=10,

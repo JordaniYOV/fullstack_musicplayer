@@ -8,8 +8,8 @@ GET    /me/tracks/{id}/liked
 POST   /me/albums/{id}/save
 DELETE /me/albums/{id}/save
 GET    /me/albums/saved
-POST   /me/artists/{id}/follow
-DELETE /me/artists/{id}/follow
+POST   /me/creators/{id}/follow
+DELETE /me/creators/{id}/follow
 """
 from __future__ import annotations
 
@@ -18,8 +18,9 @@ import uuid
 
 import pytest_asyncio
 
-from app.models.artists import Artist
+from app.models.users import CreatorProfile
 from app.models.albums import Album, AlbumsCover
+from ...utils.user import create_random_user
 
 
 #Helpers
@@ -45,14 +46,16 @@ async def token(async_client) -> str:
 
 
 @pytest_asyncio.fixture
-async def db_artist(async_session) -> Artist:
-    a = Artist(
-        name=f"Artist_{uuid.uuid4().hex[:6]}",
-        photo=b"img",
-        image_type="image/jpeg",
+async def db_creator(async_session) -> CreatorProfile:
+    u = create_random_user(async_session)
+    
+    a = CreatorProfile(
+        name=f"Creator_{uuid.uuid4().hex[:6]}",
+        hashed_password=u.hashed_password,
         verified=False,
         monthly_listeners=0,
         followers=100,
+        user_id=u.id,
     )
     async_session.add(a)
     await async_session.commit()
@@ -61,16 +64,16 @@ async def db_artist(async_session) -> Artist:
 
 
 @pytest_asyncio.fixture
-async def db_album(async_session, db_artist) -> Album:
+async def db_album(async_session, db_creator) -> Album:
     cover = AlbumsCover(album_cover=b"cover", cover_type="image/jpeg")
     async_session.add(cover)
     await async_session.flush()
     a = Album(
         album_name=f"Album_{uuid.uuid4().hex[:6]}",
-        artist_name=db_artist.name,
+        creator_name=db_creator.name,
         total_tracks=5,
         year_release=2023,
-        artist_id=db_artist.id,
+        creator_id=db_creator.id,
         cover_id=cover.id,
         play_count=0,
     )
@@ -254,55 +257,55 @@ async def test_get_saved_albums_contains_saved(async_client, token, db_album):
 
 # Follow artist 
 
-async def test_follow_artist_success(async_client, token, db_artist):
+async def test_follow_artist_success(async_client, token, db_creator):
     resp = await async_client.post(
-        f"/me/artists/{db_artist.id}/follow",
+        f"/me/creators/{db_creator.id}/follow",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 200
     assert "following" in resp.json()["message"].lower()
 
 
-async def test_follow_artist_unknown_returns_404(async_client, token):
+async def test_follow_creator_unknown_returns_404(async_client, token):
     resp = await async_client.post(
-        f"/me/artists/{uuid.uuid4()}/follow",
+        f"/me/creators/{uuid.uuid4()}/follow",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 404
 
 
-async def test_unfollow_artist_success(async_client, token, db_artist):
+async def test_unfollow_creator_success(async_client, token, db_creator):
     headers = {"Authorization": f"Bearer {token}"}
-    await async_client.post(f"/me/artists/{db_artist.id}/follow", headers=headers)
-    resp = await async_client.delete(f"/me/artists/{db_artist.id}/follow", headers=headers)
+    await async_client.post(f"/me/creators/{db_creator.id}/follow", headers=headers)
+    resp = await async_client.delete(f"/me/creators/{db_creator.id}/follow", headers=headers)
     assert resp.status_code == 200
 
 
-async def test_unfollow_artist_unknown_returns_404(async_client, token):
+async def test_unfollow_creator_unknown_returns_404(async_client, token):
     resp = await async_client.delete(
-        f"/me/artists/{uuid.uuid4()}/follow",
+        f"/me/creators/{uuid.uuid4()}/follow",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 404
 
 
-async def test_follow_increments_followers(async_client, token, db_artist, async_session):
+async def test_follow_increments_followers(async_client, token, db_creator, async_session):
     from sqlalchemy import select
-    from app.models.artists import Artist as ArtistModel
-
+    from app.models.users import CreatorProfile
+    
     result = await async_session.execute(
-        select(ArtistModel).where(ArtistModel.id == db_artist.id)
+        select(CreatorProfile).where(CreatorProfile.id == db_creator.id)
     )
     before = result.scalar_one().followers or 0
 
     await async_client.post(
-        f"/me/artists/{db_artist.id}/follow",
+        f"/me/creators/{db_creator.id}/follow",
         headers={"Authorization": f"Bearer {token}"},
     )
 
-    await async_session.refresh(db_artist)
+    await async_session.refresh(db_creator)
     result2 = await async_session.execute(
-        select(ArtistModel).where(ArtistModel.id == db_artist.id)
+        select(CreatorProfile).where(CreatorProfile.id == db_creator.id)
     )
     after = result2.scalar_one().followers or 0
     assert after == before + 1

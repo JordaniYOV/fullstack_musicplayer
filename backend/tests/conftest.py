@@ -20,7 +20,7 @@ from alembic.config import Config
 from alembic import command
 
 from app.api.deps import get_db
-
+from app.models.users import UserRole, CreatorType
 
 TEST_DB_URL = "postgresql+psycopg://postgres:1234@localhost:5431/muse"
 # TEST_SYNC_DB_URL = "postgres://test:test@localhost:5433/test_charts"
@@ -227,21 +227,169 @@ def sample_tracks_data():
     """Test data """
 
     return [
-        {"title": "Bohemian Rhapsody", "artist": "Queen", "duration_sec": 354, "genre": "Rock"},
-        {"title": "Billie Jean", "artist": "Michael Jackson", "duration_sec": 294, "genre": "Pop"},
-        {"title": "Smells Like Teen Spirit", "artist": "Nirvana", "duration_sec": 301, "genre": "Grunge"},
-        {"title": "Imagine", "artist": "John Lennon", "duration_sec": 183, "genre": "Pop"},
-        {"title": "Hotel California", "artist": "Eagles", "duration_sec": 391, "genre": "Rock"},
+        {"title": "Bohemian Rhapsody", "creator": "Queen", "duration_sec": 354, "genre": "Rock"},
+        {"title": "Billie Jean", "creator": "Michael Jackson", "duration_sec": 294, "genre": "Pop"},
+        {"title": "Smells Like Teen Spirit", "creator": "Nirvana", "duration_sec": 301, "genre": "Grunge"},
+        {"title": "Imagine", "creator": "John Lennon", "duration_sec": 183, "genre": "Pop"},
+        {"title": "Hotel California", "creator": "Eagles", "duration_sec": 391, "genre": "Rock"},
     ]
 
+@pytest.fixture
+def sample_users_data():
+    """Test data"""
+
+    return [
+    {
+        "username": "queen_official",
+        "email": "quenn@gmail.com", 
+        "password": "queen",  # заглушка
+        "role": UserRole.CREATOR,
+        "created_at": datetime(2023, 1, 15, 10, 30, 0),
+    },
+    {
+        "username": "michaeljackson",
+        "email": "michael@gmail.com",
+        "password": "mick",
+        "role": UserRole.CREATOR,
+        "created_at": datetime(2023, 2, 20, 14, 15, 0),
+    },
+    {
+        "username": "nirvana",
+        "email": "nirvana@gmail.com",
+        "password": "nirvana",
+        "role": UserRole.CREATOR,
+        "created_at": datetime(2023, 3, 10, 9, 0, 0),
+    },
+    {
+        "username": "johnlennon",
+        "email": "john@gmail.com",
+        "password": "john",
+        "role": UserRole.CREATOR,
+        "created_at": datetime(2023, 4, 5, 16, 45, 0),
+    },
+    {
+        "username": "eagles",
+        "email": "eagle@gmail.com",
+        "password": "eagle",
+        "role": UserRole.CREATOR,
+        "created_at": datetime(2023, 5, 12, 11, 20, 0),
+    },
+]
+
+@pytest.fixture
+def sample_creators_data(): 
+    return [
+    {
+        "name": "Queen", 
+        "bio": "British rock band formed in London in 1970. Known for 'Bohemian Rhapsody' and 'We Will Rock You'.",
+        "type": CreatorType.BAND,
+        "verified": True,
+        "verified_at": datetime(2023, 1, 16, 12, 0, 0),
+        "monthly_listeners": 52_000_000,
+        "total_plays": 8_500_000_000,
+        "followers": 18_500_000,
+    },
+    {
+        "name": "Michael Jackson",
+        "bio": "The King of Pop. Best-selling music artist of all time.",
+        "type": CreatorType.ARTIST,
+        "verified": True,
+        "verified_at": datetime(2023, 2, 21, 10, 0, 0),
+        "monthly_listeners": 78_000_000,
+        "total_plays": 15_200_000_000,
+        "followers": 32_000_000,
+    },
+    {
+        "name": "Nirvana",
+        "bio": "American rock band formed in Aberdeen, Washington in 1987. Pioneers of grunge.",
+        "type": CreatorType.BAND,
+        "verified": True,
+        "verified_at": datetime(2023, 3, 11, 14, 0, 0),
+        "monthly_listeners": 28_000_000,
+        "total_plays": 4_100_000_000,
+        "followers": 12_000_000,
+    },
+    {
+        "name": "John Lennon",
+        "bio": "English musician, singer and songwriter. Founding member of The Beatles.",
+        "type": CreatorType.ARTIST,
+        "verified": True,
+        "verified_at": datetime(2023, 4, 6, 9, 30, 0),
+        "monthly_listeners": 35_000_000,
+        "total_plays": 5_800_000_000,
+        "followers": 15_000_000,
+    },
+    {
+        "name": "Eagles",
+        "bio": "American rock band formed in Los Angeles in 1971. Known for 'Hotel California'.",
+        "type": CreatorType.BAND,
+        "verified": True,
+        "verified_at": datetime(2023, 5, 13, 11, 0, 0),
+        "monthly_listeners": 41_000_000,
+        "total_plays": 6_200_000_000,
+        "followers": 14_500_000,
+    },
+]
+
 @pytest_asyncio.fixture
-async def sample_tracks(async_session, sample_tracks_data):
+async def sample_users(async_session, sample_users_data): 
+    """Create sample users in DB"""
+    from app.models.users import User
+
+    users = []
+    for data in sample_users_data: 
+        user = User(
+            email=data["email"], 
+            hashed_password=data["password"], 
+            username=data["username"], 
+            role=data["role"], 
+            created_at=data["created_at"]
+        )
+        async_session.add(user)
+        users.append(user)
+
+    await async_session.commit()
+
+    for user in users:
+        await async_session.refresh(user)
+
+    return users
+
+@pytest_asyncio.fixture
+async def sample_creators(async_session, sample_creators_data, sample_users):
+    from app.models.users import CreatorProfile
+
+    creators = []
+    for user, creator in zip(sample_users, sample_creators_data):
+        creator_profile=CreatorProfile(
+            user_id=user.id,
+            hashed_password=user.hashed_password,
+            bio=creator["bio"], 
+            type=creator["type"], 
+            name=creator["name"], 
+            verified=creator["verified"], 
+            verified_at=creator["verified_at"], 
+            monthly_listeners=creator["monthly_listeners"],
+            total_plays=creator["total_plays"], 
+            followers=creator["followers"], 
+        )
+        async_session.add(creator_profile)
+        creators.append(creator_profile)
+
+    await async_session.commit()
+    for creator in creators:
+        await async_session.refresh(creator)
+    return creators
+
+@pytest_asyncio.fixture
+async def sample_tracks(async_session, sample_tracks_data, sample_users, sample_creators):
     """Create test tracks in DB"""
+
     from app.models.tracks import Track
 
     tracks = []
-    for data in sample_tracks_data: 
-        track = Track(**data)
+    for track, creator in zip(sample_tracks_data, sample_creators): 
+        track = Track(**track, creator_id=creator.id)
         async_session.add(track)
         tracks.append(track)
 
@@ -293,31 +441,31 @@ async def sample_plays_events(async_session, sample_tracks):
     await async_session.commit()
     return events
 
-@pytest.fixture
-def sample_users_data(): 
-    """Sample user data for tests"""
-    return [
-        {"email": "temp1@email.com", "password": "1"}, 
-        {"email": "temp2@email.com", "password": "12"}
-    ]
+# @pytest.fixture
+# def sample_users_data(): 
+#     """Sample user data for tests"""
+#     return [
+#         {"email": "temp1@email.com", "password": "1"}, 
+#         {"email": "temp2@email.com", "password": "12"}
+#     ]
 
-@pytest_asyncio.fixture
-async def sample_users(async_session, sample_users_data): 
-    """Create sample users in DB"""
-    from app.models.users import User
+# @pytest_asyncio.fixture
+# async def sample_users(async_session, sample_users_data): 
+#     """Create sample users in DB"""
+#     from app.models.users import User
 
-    users = []
-    for data in sample_users_data: 
-        user = User(
-            email=data["email"], 
-            hashed_password=data["password"]
-        )
-        async_session.add(user)
-        users.append(user)
+#     users = []
+#     for data in sample_users_data: 
+#         user = User(
+#             email=data["email"], 
+#             hashed_password=data["password"]
+#         )
+#         async_session.add(user)
+#         users.append(user)
 
-    await async_session.commit()
+#     await async_session.commit()
 
-    for user in users:
-        await async_session.refresh(user)
+#     for user in users:
+#         await async_session.refresh(user)
 
-    return users
+#     return users

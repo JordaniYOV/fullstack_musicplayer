@@ -190,14 +190,14 @@ class LikeService:
         if album is None:
             return False
 
-        saved: list[str] = list(user.albums or [])
+        saved: list[str] = list(user.liked_albums or [])
         album_id_str = str(album_id)
 
         if album_id_str in saved:
             raise ValueError(f"Album {album_id} is already saved")
 
         saved.append(album_id_str)
-        user.albums = saved
+        user.liked_albums = saved
         await self.session.commit()
 
         logger.info(
@@ -215,14 +215,14 @@ class LikeService:
         if album is None:
             return False
 
-        saved: list[str] = list(user.albums or [])
+        saved: list[str] = list(user.liked_albums or [])
         album_id_str = str(album_id)
 
         if album_id_str not in saved:
             raise ValueError(f"Album {album_id} is not in saved albums")
 
         saved.remove(album_id_str)
-        user.albums = saved
+        user.liked_albums = saved
         await self.session.commit()
 
         logger.info(
@@ -238,14 +238,14 @@ class LikeService:
         offset: int = 0,
     ) -> list[Album]:
         user = await self._get_user(user_id)
-        if not user or not user.albums:
+        if not user or not user.liked_albums:
             logger.debug(
                 "liked_albums_empty",
                 extra={"user_id": str(user_id)},
             )
             return []
 
-        album_ids = [uuid.UUID(aid) for aid in (user.albums or [])]
+        album_ids = [uuid.UUID(aid) for aid in (user.liked_albums or [])]
         page_ids = album_ids[offset: offset + limit]
         if not page_ids:
             logger.debug(
@@ -286,11 +286,11 @@ class LikeService:
         Returns False if artist not found.
         Raises ValueError if already following.
         """
-        creator = await self._get_artist(creator_id)
+        creator = await self._get_creator(creator_id)
         if creator is None:
             logger.warning(
-                "follow_artist_not_found",
-                extra={"user_id": str(user_id), "artist_id": str(creator_id)},
+                "follow_creator_not_found",
+                extra={"user_id": str(user_id), "creator_id": str(creator_id)},
             )
             return False
 
@@ -302,8 +302,8 @@ class LikeService:
         await self.session.commit()
 
         logger.info(
-            "artist_followed",
-            extra={"user_id": str(user_id), "artist_id": str(creator_id)},
+            "creator_followed",
+            extra={"user_id": str(user_id), "creator_id": str(creator_id)},
         )
         return True
 
@@ -312,7 +312,7 @@ class LikeService:
         user_id: uuid.UUID,
         creator_id: uuid.UUID,
     ) -> bool:
-        creator = await self._get_artist(creator_id)
+        creator = await self._get_creator(creator_id)
         if creator is None:
             return False
 
@@ -325,8 +325,8 @@ class LikeService:
         await self.session.commit()
 
         logger.info(
-            "artist_unfollowed",
-            extra={"user_id": str(user_id), "artist_id": str(artist_id)},
+            "creator_unfollowed",
+            extra={"user_id": str(user_id), "creator_id": str(creator_id)},
         )
         return True
 

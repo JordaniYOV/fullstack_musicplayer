@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Optional
 from datetime import datetime
 from enum import Enum
 from sqlmodel import SQLModel, Field, Relationship, JSON, Column
-from sqlalchemy import Enum as SAEnum
+from sqlalchemy import Enum as SAEnum, BigInteger
 from pydantic import EmailStr
 
 if TYPE_CHECKING:
@@ -86,9 +86,9 @@ class CreatorProfile(SQLModel, table=True):
     verified: bool = False
     verified_at: datetime | None = Field(default=None, description="The date when the artist was verified by an admin")
     
-    monthly_listeners: int | None = Field(default=0)
-    total_plays: int | None = Field(default=0)
-    followers: int | None = Field(default=0)
+    monthly_listeners: int | None = Field(default=0, sa_column=Column(BigInteger))
+    total_plays: int | None = Field(default=0, sa_column=Column(BigInteger))
+    followers: int | None = Field(default=0, sa_column=Column(BigInteger))
 
     own_tracks: list["Track"] = Relationship(back_populates="creator_profile", cascade_delete=True)
     own_albums: list["Album"] = Relationship(back_populates="creator_profile", cascade_delete=True)

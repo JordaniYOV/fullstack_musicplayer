@@ -1,3 +1,5 @@
+import asyncio
+
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
@@ -18,13 +20,8 @@ def create_access_token(subject: str | Any, scopes: list[str], role: str,  expir
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
-def create_refresh_token(
-        subject: str | Any,
-        expires_delta: timedelta, 
-        user_id: UUID, 
-        session: AsyncSession,
-) -> str:
-    "Create jwt refresh token"
+def generate_refresh_token(subject: str | Any, expires_delta: timedelta) -> tuple[str, datetime]: 
+    """generate_refresh_token"""
     expire = datetime.now(timezone.utc) + expires_delta
     to_encode = {
         "ext":  int(expire.timestamp()),
@@ -32,14 +29,29 @@ def create_refresh_token(
         "sub": str(subject),
     }
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return encoded_jwt, expire
 
+async def save_token_in_db(session: AsyncSession, encoded_jwt: str, user_id: UUID, expire: datetime):
+    """save refersh token in db"""
     token = RefreshToken(
         user_id=user_id, 
         token_hash=encoded_jwt,
         expires_at=expire,
     )
     session.add(token)
-    session.commit()
+    await session.commit()
+    
+async def create_refresh_token(
+        subject: str | Any,
+        expires_delta: timedelta, 
+        user_id: UUID, 
+        session: AsyncSession,
+) -> str:
+    "Create jwt refresh token and save in db"
+
+    encoded_jwt, expire = await asyncio.to_thread(generate_refresh_token, subject, expires_delta)
+
+    await save_token_in_db(session, encoded_jwt, user_id, expire)
 
     return encoded_jwt
 

@@ -34,7 +34,7 @@ class RateLimiter:
             return True, 0
         
         stats = self._limiter.get_window_stats(rule, key)
-        retry_after = int(stats.reset_time - time.time())
+        retry_after = int(stats.reset_time - time())
         return False, max(retry_after, 1)
 
 class LimitMiddleware(BaseHTTPMiddleware):

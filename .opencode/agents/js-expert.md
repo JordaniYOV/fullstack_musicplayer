@@ -1,7 +1,7 @@
 ---
 description: JavaScript/frontend разработчик — пишет код, тесты и UI по плану
 mode: subagent
-model: openrouter/openai/gpt-5.6-luna:floor
+model: openrouter/openai/gpt-5.6-luna
 temperature: 0.2
 steps: 20
 permission:

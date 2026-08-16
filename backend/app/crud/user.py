@@ -1,6 +1,6 @@
 from typing import Any
 
-
+from uuid import UUID
 from sqlmodel import select
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
@@ -36,6 +36,12 @@ async def update_user(*, session: AsyncSession, db_user: User, user_in: UserUpda
 
 async def get_user_by_email(*, session: AsyncSession, email: str) -> User | None: 
     statement = select(User).where(User.email == email)
+    session_user_obj = await session.execute(statement)
+    session_user = session_user_obj.scalar_one_or_none()
+    return session_user
+
+async def get_user_by_id(session: AsyncSession, user_id: UUID):
+    statement = select(User).where(User.id == user_id)
     session_user_obj = await session.execute(statement)
     session_user = session_user_obj.scalar_one_or_none()
     return session_user

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 from sqlalchemy.ext.asyncio.session import AsyncSession
+from sqlmodel import select
 
 import jwt
 from passlib.context import CryptContext
@@ -55,8 +56,14 @@ async def create_refresh_token(
 
     return encoded_jwt
 
+async def delete_refresh_token(session: AsyncSession, user_id):
+    stm = select(RefreshToken).where(RefreshToken.user_id == user_id)
+    obj = await session.execute(stm)
+    token = obj.scalar_one_or_none()
+    session.delete(token)
+
 def decode_token(token: str, expected_type: str = "access") -> dict[str, Any]:
-    "Decode and validare jwt"
+    "Decode and validate jwt"
     try:
         payload = jwt.decode(
             token,

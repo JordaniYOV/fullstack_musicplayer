@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    REFRESH_TOKEN_EXPIRE_SECONDS: int = 30 * 24 * 60 * 60
 
     # Database (deriver psycopg3 can work async and sync)
     # DB_URL: str = f"postgresql+asyncpg://postgres:0508@localhost:5432/music"

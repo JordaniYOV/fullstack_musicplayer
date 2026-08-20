@@ -2,7 +2,9 @@ from uuid import UUID
 from pydantic import BaseModel
 from enum import Enum
 
-from ..models.users import CreatorType
+class CreatorType(str, Enum): 
+    ARTIST = "artist"
+    BAND = "band"
 
 class CreatorProfileRequestStatus(str, Enum):
     PENDING = "pending"
@@ -18,15 +20,9 @@ class CreatorProfileRegister(BaseModel):
 
 class CreatorProfileRequestResponse(BaseModel):
     """Ответ пользователю после подачи заявки."""
-    request_id: str
+    request_id: UUID
     status: CreatorProfileRequestStatus
     message: str
-
-# class CreatorCreate(BaseModel):
-#     email: str
-#     name: str
-#     bio: str | None = None
-#     type: CreatorType
 
 class CreatorProfileCreate(BaseModel):
     user_id: UUID

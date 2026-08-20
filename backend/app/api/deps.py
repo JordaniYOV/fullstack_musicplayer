@@ -2,7 +2,7 @@
 import redis.asyncio as aioredis
 
 from typing import Annotated, AsyncGenerator
-
+from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy import select
@@ -24,19 +24,19 @@ from app.models.users import UserRole
 
 
 reusable_oauth2 = OAuth2PasswordBearer(
-    tokenUrl="/login/access-token",
+    tokenUrl="/auth/login/access-token",
     scopes={
         "user:profile:read": "Read own profile",
         "user:profile:update": "Update own profile",
         "user:library:read": "Read library",
         "user:library:write": "Modify library",
-        "artist:profile:read": "Read artist profile",
-        "artist:albums:create": "Create albums",
-        "artist:tracks:create": "Create tracks",
-        "artist:analytics:read": "Read artist analytics",
+        "creator:profile:read": "Read creator profile",
+        "creator:albums:create": "Create albums",
+        "creator:tracks:create": "Create tracks",
+        "creator:analytics:read": "Read creator analytics",
         "admin:users:read": "Read all users",
         "admin:users:delete": "Delete users",
-        "admin:artists:verify": "Verify artists",
+        "admin:creators:verify": "Verify creators",
         "system:config": "System configuration",
         "catalog:read": "Read catalog",
         "stream:read": "Stream music",
@@ -70,11 +70,17 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
             token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
         )
         token_data = TokenPayload(**payload)
+        user_id = UUID(token_data.sub)
     except (InvalidTokenError, ValidationError):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Could not validate credentials",
         )
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Invalid UUID format in token subject"
+    )
     
     token_scopes = set(token_data.scopes if token_data.scopes else [])
     required_scopes = set(security_scopes.scopes)
@@ -84,20 +90,23 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Not enough permissions. Required: {required_scopes}"
         )
+    
+
     statement = (
         select(User)
-        .where(User.id == token_data.sub)
+        .where(User.id == user_id)
         .options(
             selectinload(User.creator_profile), 
             selectinload(User.admin_profile),
         )
     )
-    user = await session.exec(statement).all()
+    user_obj = await session.execute(statement)
+    user = user_obj.scalar_one_or_none()
     
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    if not user.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
+    # if not user.is_active:
+    #     raise HTTPException(status_code=400, detail="Inactive user")
     
     return user
 
@@ -108,40 +117,38 @@ async def require_admin(
         current_user: Annotated[User, Security(get_current_user, scopes=["admin:users:read"])]
 ) -> User:
     """Ensure user is admin"""
-    if not current_user.role == UserRole.ADMIN  or not current_user.admin_profile:
+    if current_user.role != UserRole.ADMIN  or not current_user.admin_profile:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required"
         )
     return current_user
 
-async def require_artist(
-    current_user: Annotated[User, Security(get_current_user, scopes=["artist:profile:read"])],
+async def require_creator(
+    current_user: Annotated[User, Security(get_current_user, scopes=["creator:profile:read"])],
 ) -> User:
     """Ensure user is artist or admin."""
     if current_user.role != UserRole.CREATOR or not current_user.creator_profile:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Artist access required",
+            detail="Creator access required",
         )
     return current_user
 
-async def require_verified_artist(
-    current_user: Annotated[User, Security(get_current_user, scopes=["artist:profile:read"])],
+async def require_verified_creator(
+    current_user: Annotated[User, Security(get_current_user, scopes=["creator:profile:read"])],
 ) -> User:
     """Ensure user is verified artist."""
-    if current_user.role == UserRole.ADMIN:
-        return current_user
-    if current_user.role != UserRole.CREATOR or not current_user.creator_profile.verified:
+    if current_user.role != UserRole.CREATOR or not current_user.creator_profile or not current_user.creator_profile.verified:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Verified artist access required",
+            detail="Verified creator access required",
         )
     return current_user
 
 AdminUser = Annotated[User, Depends(require_admin)]
-ArtistUser = Annotated[User, Depends(require_artist)]
-VerifiedArtistUser = Annotated[User, Depends(require_verified_artist)]
+ArtistUser = Annotated[User, Depends(require_creator)]
+VerifiedArtistUser = Annotated[User, Depends(require_verified_creator)]
 
 async def get_play_event_service(
         session: SessionDep,

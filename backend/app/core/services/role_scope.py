@@ -27,15 +27,15 @@ class Scope(str, Enum):
     ADMIN_HEALTH_READ = "admin:health:read"
     
     # ===== ARTIST =====
-    CREATOR_PROFILE_READ = "CREATOR:profile:read"
-    CREATOR_PROFILE_UPDATE = "CREATOR:profile:update"
-    CREATOR_ALBUMS_CREATE = "CREATOR:albums:create"
-    CREATOR_ALBUMS_UPDATE = "CREATOR:albums:update"
-    CREATOR_ALBUMS_DELETE = "CREATOR:albums:delete"
-    CREATOR_TRACKS_CREATE = "CREATOR:tracks:create"
-    CREATOR_TRACKS_UPDATE = "CREATOR:tracks:update"
-    CREATOR_TRACKS_DELETE = "CREATOR:tracks:delete"
-    CREATOR_ANALYTICS_READ = "CREATOR:analytics:read"
+    CREATOR_PROFILE_READ = "creator:profile:read"
+    CREATOR_PROFILE_UPDATE = "creator:profile:update"
+    CREATOR_ALBUMS_CREATE = "creator:albums:create"
+    CREATOR_ALBUMS_UPDATE = "creator:albums:update"
+    CREATOR_ALBUMS_DELETE = "creator:albums:delete"
+    CREATOR_TRACKS_CREATE = "creator:tracks:create"
+    CREATOR_TRACKS_UPDATE = "creator:tracks:update"
+    CREATOR_TRACKS_DELETE = "creator:tracks:delete"
+    CREATOR_ANALYTICS_READ = "creator:analytics:read"
     
     # ===== USER =====
     USER_PROFILE_READ = "user:profile:read"
@@ -76,11 +76,6 @@ class RoleScopeSevice:
     """Maps roles to scopes. Can be loaded from DB, file, or env."""
     
     _CONFIG = {
-        "guest": RoleConfig(
-            name="guest",
-            scope_patterns={"catalog:*", "charts:*", "search:*", "stream:*"},
-            description="Unauthenticated user",
-        ),
         "user": RoleConfig(
             name="user",
             scope_patterns={

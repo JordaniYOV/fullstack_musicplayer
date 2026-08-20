@@ -29,7 +29,7 @@ router = APIRouter(prefix="/albums", tags=["albums"])
 class AlbumDetailResponse(BaseModel):
     id: uuid.UUID
     album_name: str
-    artist_name: str
+    creator_name: str
     year_release: int
     total_tracks: int
     play_count: int
@@ -83,7 +83,7 @@ async def get_popular_albums(
         AlbumSearchResult(
             id=a.id,
             album_name=a.album_name,
-            artist_name=a.artist_name,
+            creator_name=a.creator_name,
             year_release=a.year_release,
             total_tracks=a.total_tracks,
             play_count=a.play_count,
@@ -112,7 +112,7 @@ async def get_new_releases(
         AlbumSearchResult(
             id=a.id,
             album_name=a.album_name,
-            artist_name=a.artist_name,
+            creator_name=a.creator_name,
             year_release=a.year_release,
             total_tracks=a.total_tracks,
             play_count=a.play_count,
@@ -140,7 +140,7 @@ async def get_album(album_id: uuid.UUID, session: SessionDep):
         TrackSummary(
             id=t.id,
             title=t.title,
-            artist=t.artist,
+            creator=t.creator,
             duration_sec=t.duration_sec,
             genre=t.genre,
             likes=t.likes,
@@ -151,7 +151,7 @@ async def get_album(album_id: uuid.UUID, session: SessionDep):
     return AlbumDetailResponse(
         id=album.id,
         album_name=album.album_name,
-        artist_name=album.artist_name,
+        creator_name=album.creator_name,
         year_release=album.year_release,
         total_tracks=album.total_tracks,
         play_count=album.play_count,
@@ -189,7 +189,7 @@ async def get_album_tracks(
         TrackSearchResult(
             id=t.id,
             title=t.title,
-            artist=t.artist,
+            creator=t.creator,
             genre=t.genre,
             duration_sec=t.duration_sec,
             album_id=t.album_id,

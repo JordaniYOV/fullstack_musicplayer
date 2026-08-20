@@ -9,7 +9,8 @@ from app.schemas.creator import (
     CreatorProfileRequestResponse,
     CreatorProfileRequestStatus,
 )
-from app.core.kafka.producer import kafka_producer  # Твой Kafka producer
+
+import  app.core.kafka.producer as _kafka # Твой Kafka producer
 from app.core.security import get_password_hash
 from app.logging_config import get_logger
 from app.models.users import CreatorType
@@ -19,7 +20,6 @@ logger = get_logger(
     service="CreatorRequestService",
     engine="psycopg3",
 )
-
 
 class CreatorRequestServiceError(Exception):
     pass
@@ -52,16 +52,16 @@ class CreatorRequestService:
             },
         )
 
-        password_hash = get_password_hash(creator_in.password)
+        hashed_password = get_password_hash(creator_in.password)
         
         try:
             request = await create_request(
                 session=session,
                 name=creator_in.name,
                 email=creator_in.email,
-                password_hash=password_hash,
+                hashed_password=hashed_password,
                 bio=creator_in.bio,
-                type=getattr(CreatorType, creator_in.type)
+                type=CreatorType(creator_in.type)
             )
         except Exception as e:
             logger.error(
@@ -78,8 +78,8 @@ class CreatorRequestService:
         request_id = request.id
         
         try:
-            await kafka_producer.send(
-                topic="creator.profile.requests",
+            await _kafka.kafka_producer.send(
+                topic="creator-profile.requests",
                 key=request_id,
                 value={
                     "request_id": request_id,
@@ -91,7 +91,7 @@ class CreatorRequestService:
             )
             
             # Уведомление админу (можно через отдельный топик или WebSocket)
-            await kafka_producer.send(
+            await _kafka.kafka_producer.send(
                 topic="admin.notifications",
                 key="new_creator_request",
                 value={

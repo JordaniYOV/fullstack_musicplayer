@@ -25,7 +25,7 @@ async def request_creator_profile(
     User send request to create creator profile.
     Request goes to kafka and admin recieve notification
     """
-    if current_user.artist_profile:
+    if current_user.creator_profile:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="You already have a creator profile",

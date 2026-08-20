@@ -3,8 +3,9 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 
+from app.schemas.creator import CreatorProfileRequestStatus
 from app.models.users import CreatorProfileRequest
-from app.schemas.creator import CreatorProfileRequestStatus, CreatorType
+from app.models.users import CreatorType
 
 
 async def create_request(
@@ -25,7 +26,7 @@ async def create_request(
         status=CreatorProfileRequestStatus.PENDING,
     )
     session.add(request)
-    await session.flush()
+    await session.commit()
     await session.refresh(request)
     return request
 

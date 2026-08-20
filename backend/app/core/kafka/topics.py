@@ -15,6 +15,8 @@ TOPIC_USER_LIKES = "user-likes"
 TOPIC_USER_LIKES_DLQ = "user-likes.dlq"
 
 TOPIC_CHART_UPDATES = "chart-updates"
+TOPIC_CREATOR_PROFILE_REQUESTS = "creator-profile.requests"
+TOPIC_ADMIN_NOTIFICATIONS = "admin.notifications"
 
 logger = get_logger("app.core.kafka.topics")
 
@@ -26,6 +28,16 @@ class TopicSpec:
     config: dict = field(default_factory=dict)
 
 TOPIC_SPECS: list[TopicSpec] = [
+    TopicSpec(
+        name=TOPIC_CREATOR_PROFILE_REQUESTS,
+        partitions=1,
+        config={"retention.ms": str(7 * 24 * 3600 * 1000)},
+    ),
+    TopicSpec(
+        name=TOPIC_ADMIN_NOTIFICATIONS,
+        partitions=1,
+        config={"retention.ms": str(7 * 24 * 3600 * 1000)},
+    ),
     TopicSpec(
         name=TOPIC_PLAY_EVENTS,
         partitions=6, 

@@ -272,5 +272,5 @@ class KafkaProducerService:
         """True if the producer is running and the circuit is closed."""
         return self._producer is not None and not self.is_circuit_open()
  
-kafka_producer: KafkaProducerService | None = None
+kafka_producer: KafkaProducerService = None
  

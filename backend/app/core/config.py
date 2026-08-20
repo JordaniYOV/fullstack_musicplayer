@@ -16,9 +16,10 @@ class Settings(BaseSettings):
     ENV: str = "development"
 
     # Security
-    SECRET_KEY: str = secrets.token_urlsafe(32)
+    # SECRET_KEY: str = secrets.token_urlsafe(32)
+    SECRET_KEY: str = "HEFHFUHFNOFEKJIOYTOI"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     REFRESH_TOKEN_EXPIRE_SECONDS: int = 30 * 24 * 60 * 60
 

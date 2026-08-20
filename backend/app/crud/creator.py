@@ -20,7 +20,8 @@ async def get_creator_by_user_id(session: AsyncSession, user_id: UUID):
 
 async def create_creator_profile(
     session: AsyncSession,
-    creator_in: CreatorProfileCreate
+    creator_in: CreatorProfileCreate, 
+    hashed_password: str,
 ) -> CreatorProfile:
     """Create creator profile"""
     creator = CreatorProfile(
@@ -30,6 +31,7 @@ async def create_creator_profile(
         bio=creator_in.bio,
         verified=creator_in.verified,
         monthly_listeners=creator_in.monthly_listeners,
+        hashed_password=hashed_password
     )
     session.add(creator)
     await session.flush()

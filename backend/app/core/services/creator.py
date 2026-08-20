@@ -98,8 +98,8 @@ async def create_creator_from_request(
                 user_create = UserCreate(
                     username=request.name,
                     email=request.email,
-                    role=UserRole.ARTIST,
-                    password=request.password_hash,  
+                    role=UserRole.CREATOR,
+                    password=request.hashed_password,  
                 )
                 user = await create_user(session=session, user_create=user_create)
             except Exception as e:
@@ -116,7 +116,7 @@ async def create_creator_from_request(
                 raise UserCreationError(f"Failed to create user: {str(e)}") from e
         else:
             user = existing_user
-            user.role = UserRole.ARTIST
+            user.role = UserRole.CREATOR
             session.add(user)
 
         creator_profile = CreatorProfileCreate(
@@ -131,6 +131,7 @@ async def create_creator_from_request(
         creator = await create_creator_profile(
             session=session,
             creator_in=creator_profile,
+            hashed_password=request.hashed_password,
         )
         
         await update_request_status(

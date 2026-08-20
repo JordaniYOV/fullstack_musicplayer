@@ -13,7 +13,7 @@ router = APIRouter(prefix="/creators", tags=["admin"])
 async def approve_creator_request(
     session: SessionDep,
     request_id: str,
-    admin: AdminUser,
+    admin: CurrentUser,
 ):
     """
     Admin approves request and create creator profile

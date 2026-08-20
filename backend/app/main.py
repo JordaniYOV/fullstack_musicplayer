@@ -61,7 +61,7 @@ async def kafka(app: FastAPI):
     # Also update the module-level reference used by Celery tasks
     import app.core.kafka.producer as _producer_module
     _producer_module.kafka_producer = producer
- 
+    
     # Kafka consumer
     consumer_service = KafkaConsumerService()
     consumer_service.register_handler(TOPIC_PLAY_EVENTS, handle_play_event)
@@ -128,7 +128,7 @@ origins = [
 
 app.add_middleware(
     CORSMiddleware, 
-    allow_origins=["*"], 
+    allow_origins=origins, 
     allow_credentials=True, 
     allow_methods=["*"], 
     allow_headers=["*"],

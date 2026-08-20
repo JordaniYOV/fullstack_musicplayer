@@ -22,12 +22,12 @@ from app.models.albums import Album
 from app.models.tracks import Track
 from app.schemas.search import AlbumSearchResult, TrackSearchResult
 
-router = APIRouter(prefix="/artists", tags=["artists"])
+router = APIRouter(prefix="/creators")
 
 
 # Response schemas
 
-class ArtistProfileResponse(BaseModel):
+class CreatorProfileResponse(BaseModel):
     id: uuid.UUID
     name: str
     bio: Optional[str]
@@ -43,54 +43,54 @@ class ArtistProfileResponse(BaseModel):
 # Routes 
 
 @router.get(
-    "/{artist_id}",
-    response_model=ArtistProfileResponse,
+    "/{creator_id}",
+    response_model=CreatorProfileResponse,
     summary="Get artist profile",
 )
-async def get_artist(artist_id: uuid.UUID, session: SessionDep):
+async def get_creator(creator_id: uuid.UUID, session: SessionDep):
     result = await session.execute(
         select(CreatorProfile)
-        .where(CreatorProfile.id == artist_id)
+        .where(CreatorProfile.id == creator_id)
         .options(selectinload(CreatorProfile.own_albums))
     )
-    artist = result.scalar_one_or_none()
-    if artist is None:
-        raise HTTPException(status_code=404, detail="Artist not found")
+    creator = result.scalar_one_or_none()
+    if creator is None:
+        raise HTTPException(status_code=404, detail="Creator not found")
 
-    return ArtistProfileResponse(
-        id=artist.id,
-        name=artist.name,
-        bio=artist.bio,
-        verified=artist.verified,
-        monthly_listeners=artist.monthly_listeners,
-        followers=artist.followers,
-        album_count=len(artist.albums),
+    return CreatorProfileResponse(
+        id=creator.id,
+        name=creator.name,
+        bio=creator.bio,
+        verified=creator.verified,
+        monthly_listeners=creator.monthly_listeners,
+        followers=creator.followers,
+        album_count=len(creator.albums),
     )
 
 
 @router.get(
-    "/{artist_id}/tracks",
+    "/{creator_id}/tracks",
     response_model=list[TrackSearchResult],
-    summary="Artist's tracks sorted by popularity",
+    summary="Creator's tracks sorted by popularity",
 )
-async def get_artist_tracks(
-    artist_id: uuid.UUID,
+async def get_creator_tracks(
+    creator_id: uuid.UUID,
     session: SessionDep,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
     # Verify artist exists
-    artist_result = await session.execute(
-        select(CreatorProfile).where(CreatorProfile.id == artist_id)
+    creator_result = await session.execute(
+        select(CreatorProfile).where(CreatorProfile.id == creator_id)
     )
-    if artist_result.scalar_one_or_none() is None:
-        raise HTTPException(status_code=404, detail="Artist not found")
+    if creator_result.scalar_one_or_none() is None:
+        raise HTTPException(status_code=404, detail="Creator not found")
 
     result = await session.execute(
         select(Track)
-        .where(Track.artist == (
+        .where(Track.creator == (
             await session.execute(
-                select(ArtistProfile.name).where(ArtistProfile.id == artist_id)
+                select(CreatorProfile.name).where(CreatorProfile.id == creator_id)
             )
         ).scalar_one())
         .order_by(Track.all_time_plays.desc())
@@ -103,7 +103,7 @@ async def get_artist_tracks(
         TrackSearchResult(
             id=t.id,
             title=t.title,
-            artist=t.artist,
+            creator=t.creator,
             genre=t.genre,
             duration_sec=t.duration_sec,
             album_id=t.album_id,
@@ -115,25 +115,25 @@ async def get_artist_tracks(
 
 
 @router.get(
-    "/{artist_id}/albums",
+    "/{creator_id}/albums",
     response_model=list[AlbumSearchResult],
-    summary="Artist's discography",
+    summary="Creator's discography",
 )
-async def get_artist_albums(
-    artist_id: uuid.UUID,
+async def get_creator_albums(
+    creator_id: uuid.UUID,
     session: SessionDep,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
-    artist_result = await session.execute(
-        select(CreatorProfile).where(CreatorProfile.id == artist_id)
+    creator_result = await session.execute(
+        select(CreatorProfile).where(CreatorProfile.id == creator_id)
     )
-    if artist_result.scalar_one_or_none() is None:
-        raise HTTPException(status_code=404, detail="Artist not found")
+    if creator_result.scalar_one_or_none() is None:
+        raise HTTPException(status_code=404, detail="Creator not found")
 
     result = await session.execute(
         select(Album)
-        .where(Album.artist_id == artist_id)
+        .where(Album.creator_id == creator_id)
         .order_by(Album.year_release.desc())
         .limit(limit)
         .offset(offset)
@@ -144,7 +144,7 @@ async def get_artist_albums(
         AlbumSearchResult(
             id=a.id,
             album_name=a.album_name,
-            artist_name=a.artist_name,
+            creator_name=a.creator_name,
             year_release=a.year_release,
             total_tracks=a.total_tracks,
             play_count=a.play_count,
@@ -154,16 +154,16 @@ async def get_artist_albums(
 
 
 @router.get(
-    "/{artist_id}/popular",
+    "/{creator_id}/popular",
     response_model=list[TrackSearchResult],
-    summary="Artist's top 10 most played tracks",
+    summary="Creator's top 10 most played tracks",
 )
-async def get_artist_popular_tracks(
-    artist_id: uuid.UUID,
+async def get_creator_popular_tracks(
+    creator_id: uuid.UUID,
     session: SessionDep,
 ):
     creator_result = await session.execute(
-        select(CreatorProfile.name).where(CreatorProfile.id == artist_id)
+        select(CreatorProfile.name).where(CreatorProfile.id == creator_id)
     )
     creator_name = creator_result.scalar_one_or_none()
     if creator_name is None:
@@ -181,7 +181,7 @@ async def get_artist_popular_tracks(
         TrackSearchResult(
             id=t.id,
             title=t.title,
-            artist=t.artist,
+            creator=t.creator,
             genre=t.genre,
             duration_sec=t.duration_sec,
             album_id=t.album_id,

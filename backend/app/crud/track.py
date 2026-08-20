@@ -20,7 +20,8 @@ async def add_track(
         album_id: uuid.UUID,
         album_existed: bool, 
         album_name: str,
-        artist: str,
+        creator: str,
+        creator_id: uuid.UUID
 ): 
     track_existed = ""
 
@@ -43,8 +44,9 @@ async def add_track(
                 title = track_name, 
                 duration_sec = duration, 
                 album_id = album_id,
-                artist = artist,
-                genre = 'indi'
+                creator = creator,
+                genre = 'indi', 
+                creator_id=creator_id
             )
 
             session.add(track)
@@ -58,19 +60,19 @@ async def add_track(
                 audio_file=track_h["audio_file"], 
                 audio_size=track_h["audio_size"], 
                 audio_type=track_type, 
-                track_id=track.id
+                id=track.id
             )
             track_medium = TrackMedium(
                 audio_file=track_m["audio_file"], 
                 audio_size=track_m["audio_size"], 
                 audio_type=track_type, 
-                track_id=track.id
+                id=track.id
             )
             track_low = TrackLow(
                 audio_file=track_l["audio_file"], 
                 audio_size=track_l["audio_size"], 
                 audio_type=track_type, 
-                track_id=track.id
+                id=track.id
             )
 
             session.add(track_high)

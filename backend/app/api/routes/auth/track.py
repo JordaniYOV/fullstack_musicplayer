@@ -8,16 +8,16 @@ from sqlmodel import select
 from app.api.deps import SessionDep, get_current_user
 from app.models.tracks import Track, TrackHigh, TrackLow, TrackMedium
 
-router = APIRouter(tags=['track'], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/track", tags=['track'], dependencies=[Depends(get_current_user)])
 
-@router.get('/track/{track_id}/metadata/')
+@router.get('/{track_id}/metadata/')
 async def track_metadata(session: SessionDep, track_id: uuid.UUID):
     statement = select(Track).where(Track.id == track_id)
     track_obj = await session.execute(statement)
     track = track_obj.scalar_one_or_none()
     return track
 
-@router.get('/track/{track_id}/stream/', response_model=None)
+@router.get('/{track_id}/stream/', response_model=None)
 async def stream_track(
     session: SessionDep, 
     request: Request, 

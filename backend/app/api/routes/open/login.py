@@ -16,7 +16,7 @@ router = APIRouter(tags=['auth'], prefix='/auth')
 
 async def set_refresh_token_cookie(response: Response, refresh_token: str, expires: datetime):
     response.set_cookie(
-        key="refresh__token", 
+        key="refresh_token", 
         value=refresh_token,
         httponly=True,
         secure=False,

@@ -82,14 +82,14 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
         detail="Invalid UUID format in token subject"
     )
     
-    token_scopes = set(token_data.scopes if token_data.scopes else [])
-    required_scopes = set(security_scopes.scopes)
+    # token_scopes = set(token_data.scopes if token_data.scopes else [])
+    # required_scopes = set(security_scopes.scopes)
 
-    if required_scopes and not required_scopes.issubset(token_scopes):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Not enough permissions. Required: {required_scopes}"
-        )
+    # if required_scopes and not required_scopes.issubset(token_scopes):
+    #     raise HTTPException(
+    #         status_code=status.HTTP_403_FORBIDDEN,
+    #         detail=f"Not enough permissions. Required: {required_scopes}"
+    #     )
     
 
     statement = (
@@ -107,14 +107,14 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
         raise HTTPException(status_code=404, detail="User not found")
     # if not user.is_active:
     #     raise HTTPException(status_code=400, detail="Inactive user")
-    
+
     return user
 
 
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[User, Depends(get_current_user)]  
 
 async def require_admin(
-        current_user: Annotated[User, Security(get_current_user, scopes=["admin:users:read"])]
+        current_user: CurrentUser
 ) -> User:
     """Ensure user is admin"""
     if current_user.role != UserRole.ADMIN  or not current_user.admin_profile:
@@ -123,9 +123,9 @@ async def require_admin(
             detail="Admin access required"
         )
     return current_user
-
+    
 async def require_creator(
-    current_user: Annotated[User, Security(get_current_user, scopes=["creator:profile:read"])],
+    current_user: CurrentUser,
 ) -> User:
     """Ensure user is artist or admin."""
     if current_user.role != UserRole.CREATOR or not current_user.creator_profile:
@@ -136,7 +136,7 @@ async def require_creator(
     return current_user
 
 async def require_verified_creator(
-    current_user: Annotated[User, Security(get_current_user, scopes=["creator:profile:read"])],
+    current_user: CurrentUser,
 ) -> User:
     """Ensure user is verified artist."""
     if current_user.role != UserRole.CREATOR or not current_user.creator_profile or not current_user.creator_profile.verified:
@@ -147,8 +147,8 @@ async def require_verified_creator(
     return current_user
 
 AdminUser = Annotated[User, Depends(require_admin)]
-ArtistUser = Annotated[User, Depends(require_creator)]
-VerifiedArtistUser = Annotated[User, Depends(require_verified_creator)]
+CreatorUser = Annotated[User, Depends(require_creator)]
+VerifiedCreatorUser = Annotated[User, Depends(require_verified_creator)]
 
 async def get_play_event_service(
         session: SessionDep,

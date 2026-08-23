@@ -29,35 +29,28 @@ class Track(TrackBase, table=True):
     created_at: datetime = Field(default_factory=datetime.now)
     album_id: UUID | None = Field(foreign_key="album.id", default=None, ondelete='CASCADE')
     creator_id: UUID = Field(foreign_key="creatorprofile.id", ondelete='CASCADE')
-    track_low_id: UUID | None = Field(foreign_key="tracklow.id")
-    track_medium_id: UUID | None = Field(foreign_key="trackmedium.id")
-    track_high_id: UUID | None = Field(foreign_key="trackhigh.id")
-
 
     creator_profile: "CreatorProfile"= Relationship(back_populates="own_tracks", sa_relationship_kwargs={"uselist": False})
-    track_low: "TrackLow" = Relationship(back_populates="track")
-    track_medium: "TrackMedium" = Relationship(back_populates="track")
-    track_high: "TrackHigh" = Relationship(back_populates="track")
+    track_low: "TrackLow" = Relationship(back_populates="track", sa_relationship_kwargs={"uselist": False})
+    track_medium: "TrackMedium" = Relationship(back_populates="track", sa_relationship_kwargs={"uselist": False})
+    track_high: "TrackHigh" = Relationship(back_populates="track", sa_relationship_kwargs={"uselist": False})
     album: "Album" = Relationship(back_populates="tracks")
     playlists: list["PlaylistTrack"] = Relationship(back_populates="track")
     
 class TrackQualityBase(SQLModel):
+    id: UUID = Field(primary_key=True, foreign_key="track.id", ondelete='CASCADE')
     audio_file: bytes
     audio_type: str 
     audio_size: int
-    # track_id: UUID = Field(foreign_key="track.id", ondelete='CASCADE')
-    
+
 class TrackLow(TrackQualityBase, table=True):
-    id: UUID = Field(default_factory=uuid4, primary_key=True)
-    track: "Track" = Relationship(back_populates='track_low', cascade_delete=True)
+    track: "Track" = Relationship(back_populates='track_low')
 
 class TrackMedium(TrackQualityBase, table=True):
-    id: UUID = Field(default_factory=uuid4, primary_key=True)
-    track: "Track" = Relationship(back_populates='track_medium', cascade_delete=True)
+    track: "Track" = Relationship(back_populates='track_medium')
 
 class TrackHigh(TrackQualityBase, table=True):
-    id: UUID = Field(default_factory=uuid4, primary_key=True)
-    track: "Track" = Relationship(back_populates='track_high', cascade_delete=True)
+    track: "Track" = Relationship(back_populates='track_high')
 
 class PlayEventBase(SQLModel): 
     track_id: UUID = Field(default=None)

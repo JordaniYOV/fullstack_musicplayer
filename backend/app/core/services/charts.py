@@ -350,7 +350,7 @@ class ChartServiceAsync:
                 PlayEvent.track_id, 
                 func.count().label('plays'), 
                 Track.title, 
-                Track.artist
+                Track.creator
             )
             .join(Track, PlayEvent.track_id == Track.id)
             .where(
@@ -359,20 +359,21 @@ class ChartServiceAsync:
                     PlayEvent.played_at < end
                 )
             )
-            .group_by(PlayEvent.track_id, Track.title, Track.artist)
+            .group_by(PlayEvent.track_id, Track.title, Track.creator)
         )
 
         result = await self.session.execute(query)
         stats = {}
 
-        for rank, row in enumerate(result.all(), 1):
-            stats[row.track_id] = {
-                'plays': row.plays, 
-                'title': row.title, 
-                'creator': row.creator, 
-                'rank': rank
-            }
-        
+        if result != None:
+            for rank, row in enumerate(result.all(), 1):
+                stats[row.track_id] = {
+                    'plays': row.plays, 
+                    'title': row.title, 
+                    'creator': row.creator, 
+                    'rank': rank
+                }
+            
         self.logger.info(
             "period_stats_result", 
             tracks_count=len(stats),

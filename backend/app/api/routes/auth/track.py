@@ -36,7 +36,7 @@ async def stream_track(
     
     model = models[quality]
 
-    statement = select(model).where(model.track_id == track_id)
+    statement = select(model).where(model.id == track_id)
     track_obj = await session.execute(statement)
     track = track_obj.scalar_one_or_none()
 
@@ -73,7 +73,7 @@ async def stream_track(
         if start_byte >= audio_size or end_byte >= audio_size or start_byte > end_byte: 
             return Response(
                 status_code=416, 
-                headers={"Content_Range": f"bytes */{audio_size}"}
+                headers={"Content-Range": f"bytes */{audio_size}"}
             )
 
         def partial_stream():
@@ -92,7 +92,7 @@ async def stream_track(
                         "Accept-Ranges": "bytes",
                         "Content-Range": f"bytes {start_byte}-{end_byte}/{audio_size}",
                         "Content-Type": audio_type,
-                        "Content-Length": str(audio_size),
+                        "Content-Length": str(end_byte - start_byte + 1),
                     })
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

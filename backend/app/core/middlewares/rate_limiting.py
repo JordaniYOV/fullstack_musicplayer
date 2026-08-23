@@ -1,4 +1,4 @@
-from datetime import time
+import time
 from limits import parse, storage, strategies
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import Request
@@ -34,7 +34,7 @@ class RateLimiter:
             return True, 0
         
         stats = self._limiter.get_window_stats(rule, key)
-        retry_after = int(stats.reset_time - time())
+        retry_after = int(stats.reset_time - time.time())
         return False, max(retry_after, 1)
 
 class LimitMiddleware(BaseHTTPMiddleware):

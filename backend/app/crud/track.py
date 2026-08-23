@@ -41,11 +41,11 @@ async def add_track(
             duration = audio.duration_seconds
 
             track = Track(
-                title = track_name, 
-                duration_sec = duration, 
-                album_id = album_id,
-                creator = creator,
-                genre = 'indi', 
+                title=track_name, 
+                duration_sec=duration, 
+                album_id=album_id,
+                creator=creator,
+                genre='indi', 
                 creator_id=creator_id
             )
 
@@ -59,22 +59,22 @@ async def add_track(
             track_high = TrackHigh(
                 audio_file=track_h["audio_file"], 
                 audio_size=track_h["audio_size"], 
-                audio_type=track_type, 
-                id=track.id
+                audio_type=track_type,
+                id=track.id, 
             )
             track_medium = TrackMedium(
                 audio_file=track_m["audio_file"], 
                 audio_size=track_m["audio_size"], 
-                audio_type=track_type, 
-                id=track.id
+                audio_type=track_type,
+                id=track.id, 
             )
             track_low = TrackLow(
                 audio_file=track_l["audio_file"], 
                 audio_size=track_l["audio_size"], 
-                audio_type=track_type, 
-                id=track.id
+                audio_type=track_type,
+                id=track.id 
             )
-
+            
             session.add(track_high)
             session.add(track_medium)
             session.add(track_low)

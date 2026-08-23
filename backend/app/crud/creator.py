@@ -15,7 +15,8 @@ async def get_creator_by_id(session: AsyncSession, creator_id: int) -> CreatorPr
 async def get_creator_by_user_id(session: AsyncSession, user_id: UUID): 
     """Get creator profile by user_id"""
     stmt = select(CreatorProfile).where(CreatorProfile.user_id == user_id)
-    creator = await session.execute(stmt).scalar_one_or_none()
+    creator_obj = await session.execute(stmt)
+    creator = creator_obj.scalar_one_or_none()
     return creator
 
 async def create_creator_profile(

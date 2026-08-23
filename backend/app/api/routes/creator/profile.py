@@ -1,16 +1,14 @@
-from typing import Annotated
-from fastapi import APIRouter, Security, status
+
+from fastapi import APIRouter, status
 from fastapi.exceptions import HTTPException
 
-from ...deps import get_current_user, SessionDep, CurrentUser, ArtistUser
+from ...deps import SessionDep, CurrentUser, CreatorUser
 from app.schemas.creator import (
     CreatorProfileRegister,
-    CreatorProfileRequestResponse,
     CreatorProfileUpdate,
 )
 from app.core.services.creator_request import creator_request_service
 from app.core.services.creator import get_own_profile, update_own_profile, get_analytics
-from app.models.users import User
 
 router = APIRouter()
 
@@ -53,7 +51,7 @@ async def check_request_status(
 @router.get("/me")
 async def read_creator_me(
     session: SessionDep,
-    current_user: ArtistUser,
+    current_user: CreatorUser,
 ):
     """Get own creator profile"""
     return await get_own_profile(
@@ -65,20 +63,21 @@ async def read_creator_me(
 @router.patch("/me")
 async def update_creator_profile(
     session: SessionDep,
-    current_user: ArtistUser,
+    current_user: CreatorUser,
     update_data: CreatorProfileUpdate,
 ):
     """Update own creator profile"""
+    creator_id=current_user.id
     return await update_own_profile(
         session=session,
-        current_user=current_user,
+        creator_id=creator_id,
         update_data=update_data,
     )
 
 
 @router.get("/me/analytics")
 async def read_analytics(
-    current_user: ArtistUser,
+    current_user: CreatorUser,
 ):
     """Get creator analytics"""
     return await get_analytics(current_user=current_user)

@@ -43,14 +43,14 @@ class CreatorProfileUpdate(BaseModel):
     total_listeners: int | None = None
 
 class CreatorProfileResponse(BaseModel):
-    id: int
+    id: UUID
     name: str
     bio: str | None
     type: CreatorType
     verified: bool
     monthly_listeners: int
     total_plays: int
-    user_id: int
+    user_id: UUID
     
     class Config:
         from_attributes = True

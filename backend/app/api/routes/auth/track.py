@@ -1,14 +1,41 @@
-import uuid 
+import uuid
 
-from fastapi import APIRouter, HTTPException, Request, Depends
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException, Request, Depends, Query
 from fastapi.responses import StreamingResponse, Response
 from sqlmodel import select
 
 
 from app.api.deps import SessionDep, get_current_user
 from app.models.tracks import Track, TrackHigh, TrackLow, TrackMedium
+from app.core.services.track import TrackService
+from app.schemas.search import TrackSearchResult
 
 router = APIRouter(prefix="/track", tags=['track'], dependencies=[Depends(get_current_user)])
+
+@router.get('/by-genre/', response_model=list[TrackSearchResult])
+async def get_tracks_by_genre(
+    session: SessionDep,
+    genre: str = Query(..., min_length=1, description="Genre name, case-insensitive exact match"),
+    limit: int = Query(20, ge=1, le=100),
+    exclude: Optional[str] = Query(None, description="Comma-separated track UUIDs to exclude"),
+) -> list[TrackSearchResult]:
+    """
+    Return tracks matching `genre`, excluding `exclude` ids,
+    ordered by all_time_plays DESC. Used by frontend to fill the player queue
+    when the source block has fewer than 20 tracks.
+    """
+    exclude_ids: list[uuid.UUID] | None = None
+    if exclude:
+        try:
+            exclude_ids = [uuid.UUID(x.strip()) for x in exclude.split(',') if x.strip()]
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid UUID in exclude list")
+
+    svc = TrackService(session)
+    tracks = await svc.get_tracks_by_genre(genre=genre, limit=limit, exclude_ids=exclude_ids)
+    return [TrackSearchResult.model_validate(t) for t in tracks]
 
 @router.get('/{track_id}/metadata/')
 async def track_metadata(session: SessionDep, track_id: uuid.UUID):

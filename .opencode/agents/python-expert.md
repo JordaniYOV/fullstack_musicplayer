@@ -1,7 +1,7 @@
 ---
 description: Python/backend разработчик — пишет код, тесты и документацию по плану
 mode: subagent
-model: openrouter/openai/gpt-5.6-luna
+model: openrouter/stealth/ox-alpha
 temperature: 0.2
 steps: 20
 permission:

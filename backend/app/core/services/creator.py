@@ -150,6 +150,7 @@ async def create_creator_from_request(
                 "admin_id": str(admin_user.id),
             },
         )
+        await session.commit()
         return creator
 
 async def get_own_profile(

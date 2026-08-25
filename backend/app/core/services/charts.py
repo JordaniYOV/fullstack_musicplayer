@@ -241,8 +241,9 @@ class ChartServiceAsync:
 
         current_stats = await self.get_period_stats(current_period, now)
         previous_stats = await self.get_period_stats(previous_period, current_period)
-
+     
         trending = []
+      
         for track_id, current in current_stats.items(): 
             previous = previous_stats.get(track_id, {'plays': 0, 'rank': 999})
             
@@ -262,6 +263,27 @@ class ChartServiceAsync:
                     ))
 
         return sorted(trending, key=lambda x:x.velocity, reverse=True)[:limit]
+
+    @log_chart_operation(LogConfig(operation="return n tracks"))
+    async def get_tracks(self, limit: int = 10): 
+        """
+        Get and return n tracks, if trends is empty
+        """
+        statement = select(Track).limit(limit)
+        tracks_obj = await self.session.execute(statement)
+        tracks = tracks_obj.scalars().all()
+        trending = []
+        for rank, track in enumerate(tracks, 1): 
+            trending.append(TrendingTrack(
+                    track_id=track.id, 
+                    title=track.title,
+                    creator=track.creator,
+                    duration=track.duration_sec, 
+                    plays=track.all_time_plays,
+                    current_rank=rank, 
+                ))
+
+        return trending
 
     @log_chart_operation(LogConfig(operation="calculation_on_fly", chart_type='daily'))   
     async def calculate_daily_chart_on_fly(self, chart_date: date, limit: int): 

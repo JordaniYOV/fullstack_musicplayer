@@ -134,7 +134,9 @@ class TrendingTrack(BaseModel):
     track_id: UUID
     title: str
     creator: str
+    duration: int
+    plays: int 
     current_rank: int
-    previous_rank: int
-    position_change: int
-    velocity: float
+    previous_rank: int | None = None
+    position_change: int | None = None
+    velocity: float | None = None

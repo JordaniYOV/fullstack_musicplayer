@@ -142,4 +142,8 @@ async def get_trending(
     limit: int = Query(default=20, ge=1, le=50),
 ):
     service = chart_service(session, redis)
-    return await service.get_trending(hours=hours, limit=limit)
+    trends = await service.get_trending(hours=hours, limit=limit)
+    if trends:
+        return trends
+    tracks = await service.get_tracks(limit=10)
+    return tracks

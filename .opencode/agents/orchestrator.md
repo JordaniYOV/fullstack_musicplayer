@@ -1,7 +1,7 @@
 ---
 description: Анализирует код, строит планы разработки и управляет знаниями через obsidian-second-brain skill
 mode: primary
-model: openrouter/z-ai/glm-5.2:floor
+model: openrouter/stealth/ox-alpha
 temperature: 0.1
 steps: 15
 permission:

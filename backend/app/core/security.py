@@ -1,10 +1,10 @@
-import asyncio
+﻿import asyncio
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio.session import AsyncSession
-from sqlmodel import select
 
 import jwt
 from passlib.context import CryptContext
@@ -56,11 +56,39 @@ async def create_refresh_token(
 
     return encoded_jwt
 
-async def delete_refresh_token(session: AsyncSession, user_id):
-    stm = select(RefreshToken).where(RefreshToken.user_id == user_id)
-    obj = await session.execute(stm)
-    token = obj.scalar_one_or_none()
-    session.delete(token)
+def _coerce_uuid(user_id: UUID | str) -> UUID:
+    """Coerce JWT ``sub`` (str) or UUID into a UUID instance.
+
+    asyncpg is strict about parameter types: a string will not match a UUID
+    column without explicit conversion.
+    """
+    return user_id if isinstance(user_id, UUID) else UUID(user_id)
+
+async def delete_refresh_token(session: AsyncSession, user_id: UUID | str) -> None:
+    """Delete ALL refresh tokens of the user from DB.
+
+    Args:
+        session: Active async database session.
+        user_id: User id (UUID or string from JWT ``sub`` claim).
+
+    Missing rows are not an error. The DELETE is committed immediately,
+    so token rotation cannot leave stale rows behind.
+    """
+    uid = _coerce_uuid(user_id)
+    await session.execute(delete(RefreshToken).where(RefreshToken.user_id == uid))
+    await session.commit()
+
+async def get_stored_token_hashes(session: AsyncSession, user_id: UUID | str) -> list[str]:
+    """Return stored refresh-token JWTs (``token_hash``) of the user.
+
+    Used to detect replayed/revoked tokens before rotation: a JWT that
+    decodes fine but is absent from DB has already been rotated or revoked.
+    """
+    uid = _coerce_uuid(user_id)
+    result = await session.execute(
+        select(RefreshToken.token_hash).where(RefreshToken.user_id == uid)
+    )
+    return list(result.scalars().all())
 
 def decode_token(token: str, expected_type: str = "access") -> dict[str, Any]:
     "Decode and validate jwt"

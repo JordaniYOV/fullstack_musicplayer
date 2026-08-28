@@ -52,6 +52,8 @@ async def like_track(
             user_id=current_user.id,
             track_id=track_id,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     except IntegrityError as e:
         raise AppError(
             message="User already liked that track", 
@@ -94,13 +96,20 @@ async def get_liked_tracks(
     current_user: CurrentUser,
     session: SessionDep,
 ):
-    tracks = await _svc(session).get_liked_tracks(user_id=current_user.id)
-    liked = tracks["items"]
+    result = await _svc(session).get_liked_tracks(user_id=current_user.id)
     return [
         TrackSearchResult(
-            **l
+            id=t.id,
+            title=t.title,
+            creator=t.creator,
+            genre=t.genre,
+            duration_sec=t.duration_sec,
+            album_id=t.album_id,
+            all_time_plays=t.all_time_plays,
+            likes=t.likes,
         )
-        for l in liked
+        for item in result["items"]
+        for t in [item["track"]]
     ]
 
 

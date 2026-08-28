@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class UserLikedTrack(SQLModel, table=True):
     user_id: UUID = Field(foreign_key="user.id", primary_key=True, ondelete="CASCADE")
     track_id: UUID = Field(foreign_key="track.id", primary_key=True, ondelete="CASCADE")
-    added_at: datetime = Field(default_factory=datetime.utcnow)
+    added_at: datetime = Field(default_factory=datetime.now)
 
     user: "User" = Relationship(back_populates="user_liked_link")
     track: "Track" = Relationship(back_populates="liked_by_link")
@@ -84,7 +84,7 @@ class PlayEventResponse(PlayEventBase):
 
 class DailyTop(SQLModel, table=True): 
     id: UUID = Field(default_factory=uuid4, primary_key=True)
-    chart_date: date = Field(default_factory=date.today(), nullable=False)
+    chart_date: date = Field(default_factory=date.today, nullable=False)
     track_id: UUID = Field(default=None, foreign_key="track.id", ondelete='CASCADE', nullable=False)
     play_count: int = Field(default=0)
     unique_listeners: int = Field(default=0)

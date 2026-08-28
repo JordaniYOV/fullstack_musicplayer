@@ -13,10 +13,11 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from app.core.services.like import LikeService
+from app.core.errors import NotLiked
 from app.models.users import User
 from app.models.users import CreatorProfile
 from app.models.albums import Album, AlbumsCover
-from app.models.tracks import Track
+from app.models.tracks import Track, UserLikedTrack
 
 pytestmark = pytest.mark.asyncio
 
@@ -29,7 +30,6 @@ async def user(async_session) -> User:
         hashed_password="hashed",
         username="Test User",
         is_active=True,
-        liked_songs=[],
         liked_albums=[],
     )
     async_session.add(u)
@@ -73,8 +73,13 @@ async def test_like_track_success(svc, user, sample_tracks, async_session):
     ok = await svc.like_track(user.id, sample_tracks[0].id)
     assert ok is True
 
-    await async_session.refresh(user)
-    assert str(sample_tracks[0].id) in (user.liked_songs or [])
+    result = await async_session.execute(
+        select(UserLikedTrack).where(
+            UserLikedTrack.user_id == user.id,
+            UserLikedTrack.track_id == sample_tracks[0].id,
+        )
+    )
+    assert result.scalar_one_or_none() is not None
 
 
 async def test_like_track_increments_likes(svc, user, sample_tracks, async_session):
@@ -99,6 +104,39 @@ async def test_like_track_duplicate_raises(svc, user, sample_tracks):
         await svc.like_track(user.id, sample_tracks[0].id)
 
 
+async def test_like_track_persistent_user_no_missing_greenlet(svc, sample_tracks, async_session):
+    """Regression test for MissingGreenlet.
+
+    Reproduces production conditions: the user is a persistent instance
+    selected from the DB with unloaded relationships (user_liked_link).
+    like_track must not touch lazy relationships (no relationship kwargs,
+    no collection append), otherwise async SQLAlchemy raises MissingGreenlet.
+    """
+    u = User(
+        email=f"greenlet_{uuid.uuid4().hex[:8]}@example.com",
+        hashed_password="hashed",
+        username="Greenlet User",
+        is_active=True,
+    )
+    async_session.add(u)
+    await async_session.commit()
+
+    # Fresh select from DB: persistent instance, user_liked_link NOT loaded
+    result = await async_session.execute(select(User).where(User.id == u.id))
+    fresh_user = result.scalar_one()
+
+    ok = await svc.like_track(fresh_user.id, sample_tracks[0].id)
+    assert ok is True
+
+    result = await async_session.execute(
+        select(UserLikedTrack).where(
+            UserLikedTrack.user_id == fresh_user.id,
+            UserLikedTrack.track_id == sample_tracks[0].id,
+        )
+    )
+    assert result.scalar_one_or_none() is not None
+
+
 # unlike_track 
 
 async def test_unlike_track_success(svc, user, sample_tracks, async_session):
@@ -106,8 +144,13 @@ async def test_unlike_track_success(svc, user, sample_tracks, async_session):
     ok = await svc.unlike_track(user.id, sample_tracks[0].id)
     assert ok is True
 
-    await async_session.refresh(user)
-    assert str(sample_tracks[0].id) not in (user.liked_songs or [])
+    result = await async_session.execute(
+        select(UserLikedTrack).where(
+            UserLikedTrack.user_id == user.id,
+            UserLikedTrack.track_id == sample_tracks[0].id,
+        )
+    )
+    assert result.scalar_one_or_none() is None
 
 
 async def test_unlike_track_decrements_likes(svc, user, sample_tracks, async_session):
@@ -125,7 +168,7 @@ async def test_unlike_track_decrements_likes(svc, user, sample_tracks, async_ses
 
 
 async def test_unlike_track_not_liked_raises(svc, user, sample_tracks):
-    with pytest.raises(ValueError, match="not in liked songs"):
+    with pytest.raises(NotLiked):
         await svc.unlike_track(user.id, sample_tracks[0].id)
 
 
@@ -140,24 +183,39 @@ async def test_get_liked_tracks_returns_in_order(svc, user, sample_tracks):
     for track in sample_tracks[:3]:
         await svc.like_track(user.id, track.id)
 
-    liked = await svc.get_liked_tracks(user.id)
-    assert len(liked) == 3
-    assert liked[0].id == sample_tracks[0].id
+    result = await svc.get_liked_tracks(user.id)
+    items = result["items"]
+    assert len(items) == 3
+    assert {item["track"].id for item in items} == {t.id for t in sample_tracks[:3]}
+    # Newest liked track comes first (ordered by added_at DESC)
+    liked_at = [item["liked_at"] for item in items]
+    assert liked_at == sorted(liked_at, reverse=True)
 
 
 async def test_get_liked_tracks_empty_returns_empty(svc, user):
     result = await svc.get_liked_tracks(user.id)
-    assert result == []
+    assert result["items"] == []
+    assert result["has_more"] is False
+    assert result["next_cursor"] is None
 
 
 async def test_get_liked_tracks_pagination(svc, user, sample_tracks):
     for track in sample_tracks:
         await svc.like_track(user.id, track.id)
 
-    page1 = await svc.get_liked_tracks(user.id, limit=3, offset=0)
-    page2 = await svc.get_liked_tracks(user.id, limit=3, offset=3)
-    assert len(page1) == 3
-    assert len(page2) == 2
+    page1 = await svc.get_liked_tracks(user.id, limit=3)
+    assert len(page1["items"]) == 3
+    assert page1["has_more"] is True
+    assert page1["next_cursor"] is not None
+
+    page2 = await svc.get_liked_tracks(user.id, limit=3, cursor=page1["next_cursor"])
+    assert len(page2["items"]) == 2
+    assert page2["has_more"] is False
+
+    ids_page1 = {item["track"].id for item in page1["items"]}
+    ids_page2 = {item["track"].id for item in page2["items"]}
+    assert ids_page1.isdisjoint(ids_page2)
+    assert len(ids_page1 | ids_page2) == len(sample_tracks)
 
 
 # is_track_liked 

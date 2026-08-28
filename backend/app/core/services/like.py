@@ -48,17 +48,17 @@ class LikeService:
         if track is None:
             return False
 
-        user_liked = UserLikedTrack(
-            user_id=user_id,
-            track_id=track_id,
-            user=user,
-            track=track
+        existing = await self.session.execute(
+            select(UserLikedTrack).where(
+                UserLikedTrack.user_id == user_id,
+                UserLikedTrack.track_id == track_id,
+            )
         )
+        if existing.scalar_one_or_none() is not None:
+            raise ValueError(f"Track {track_id} is already liked by user {user_id}")
 
-        user.user_liked_link.append(user_liked)
-
+        user_liked = UserLikedTrack(user_id=user_id, track_id=track_id)
         self.session.add(user_liked)
-        self.session.add(user)
 
         await self.session.execute(
             update(Track)
@@ -116,11 +116,11 @@ class LikeService:
         """Return Track objects for every track in user's liked_songs list."""
 
         stmt = (
-        select(UserLikedTrack)
-        .where(UserLikedTrack.user_id == user_id)
-        .order_by(UserLikedTrack.added_at.desc(), UserLikedTrack.track_id.desc())
-        .limit(limit + 1)
-        .options(selectinload(UserLikedTrack.track))
+            select(UserLikedTrack)
+            .where(UserLikedTrack.user_id == user_id)
+            .order_by(UserLikedTrack.added_at.desc(), UserLikedTrack.track_id.desc())
+            .limit(limit + 1)
+            .options(selectinload(UserLikedTrack.track))
         )
 
         if cursor:
@@ -128,7 +128,7 @@ class LikeService:
             last_date = datetime.fromisoformat(date_str)
             
             stmt = stmt.where(
-                (UserLikedTrack.created_at < last_date)| 
+                (UserLikedTrack.added_at < last_date) | 
                 (
                     (UserLikedTrack.added_at == last_date) &
                     (UserLikedTrack.track_id < uuid.UUID(track_id))
@@ -136,7 +136,7 @@ class LikeService:
             )
 
         result = await self.session.execute(stmt)
-        liked = result.scalars.all()
+        liked = result.scalars().all()
 
         has_more = len(liked) > limit
         liked = liked[:limit]
@@ -144,7 +144,7 @@ class LikeService:
         next_cursor = None
         if liked and has_more:
             last = liked[-1]
-            next_cursor = f"{last.created_at.isoformat()}__{last.track_id}"
+            next_cursor = f"{last.added_at.isoformat()}__{last.track_id}"
         
         logger.debug(
             "liked_tracks_read",
@@ -169,10 +169,13 @@ class LikeService:
         user_id: uuid.UUID,
         track_id: uuid.UUID,
     ) -> bool:
-        user = await self._get_user(user_id)
-        if not user:
-            return False
-        liked = str(track_id) in (user.liked_songs or [])
+        result = await self.session.execute(
+            select(UserLikedTrack).where(
+                UserLikedTrack.user_id == user_id,
+                UserLikedTrack.track_id == track_id,
+            )
+        )
+        liked = result.scalar_one_or_none() is not None
         logger.debug(
             "track_liked_check",
             extra={"user_id": str(user_id), "track_id": str(track_id), "liked": liked},
@@ -273,7 +276,7 @@ class LikeService:
         return liked
 
 
-    # Artist follow
+    # Creator follow
  
     async def follow_creator(
         self,

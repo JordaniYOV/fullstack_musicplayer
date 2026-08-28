@@ -13,7 +13,7 @@ from app.schemas.user import UserCreate, UserUpdate
 async def create_user(*, session: AsyncSession, user_create: UserCreate) -> User:
     user_dict = user_create.model_dump(exclude_none=True)
     db_obj = User.model_validate(
-        user_dict, update={"hashed_password": get_password_hash(user_create.password)}
+        user_dict, update={"hashed_password": get_password_hash(user_create.password), "is_active": True}
     )
 
     session.add(db_obj)

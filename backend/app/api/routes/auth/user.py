@@ -11,7 +11,16 @@ from app.crud import user
 router = APIRouter(prefix="/user", tags=["users"])
 
 
-#Profile
+#Profile.
+@router.get("/me/profile", response_model=UserPublic)
+async def get_profile_me(
+    session: SessionDep, current_user: CurrentUser
+):
+    return UserPublic(
+        username=current_user.username,
+        email=current_user.email,
+        id=current_user.id,
+    )
 
 @router.patch("/me/password", response_model=Message)
 async def update_password_me(

@@ -1,10 +1,11 @@
 """
-Public artist routes.
+Public creator routes.
 
-GET /artists/{artist_id}              Artist profile
-GET /artists/{artist_id}/tracks       Artist's top tracks (ranked by all_time_plays)
-GET /artists/{artist_id}/albums       Artist's discography
-GET /artists/{artist_id}/popular      Artist's most-played tracks (top 10)
+GET /creators/top
+GET /creators/{creator_id}              Creator profile
+GET /creators/{creator_id}/tracks       Creator's top tracks (ranked by all_time_plays)
+GET /creators/{creator_id}/albums       Creator's discography
+GET /creators/{creator_id}/popular      Creator's most-played tracks (top 10)
 """
 from __future__ import annotations
 
@@ -39,13 +40,12 @@ class CreatorProfileResponse(BaseModel):
     class Config:
         from_attributes = True
 
-
 # Routes 
 
 @router.get(
     "/{creator_id}",
     response_model=CreatorProfileResponse,
-    summary="Get artist profile",
+    summary="Get creator profile",
 )
 async def get_creator(creator_id: uuid.UUID, session: SessionDep):
     result = await session.execute(

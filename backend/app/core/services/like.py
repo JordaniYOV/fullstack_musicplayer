@@ -5,32 +5,23 @@ Spotify equivalents
 -------------------
 - Like a track       → "Save to Your Liked Songs"
 - Like an album      → "Add to Library"
-- Follow an artist   → "Follow"
-
-Implementation
---------------
-User.liked_songs  is a JSON column storing a list of track UUID strings.
-User.albums       is a JSON column storing a list of album UUID strings.
-Artist.followers  is an INT counter column.
-
-All mutations:
-  1. Validate the entity exists.
-  2. Check for duplicates (idempotent — liking twice is a no-op, not an error).
-  3. Update the user's JSON list AND the entity's counter column atomically
-     in a single transaction.
-  4. Log every state change.
+- Follow an creator   → "Follow"
 """
 from __future__ import annotations
 
 import uuid
+
+from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import select, update, delete 
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.users import CreatorProfile, User
-from app.models.tracks import Track
+from app.models.tracks import Track, UserLikedTrack
 from app.models.albums import Album
+from app.core.errors import NotLiked
 
 from app.logging_config import get_logger
 
@@ -57,18 +48,17 @@ class LikeService:
         if track is None:
             return False
 
-        liked: list[str] = list(user.liked_songs or [])
-        track_id_str = str(track_id)
+        user_liked = UserLikedTrack(
+            user_id=user_id,
+            track_id=track_id,
+            user=user,
+            track=track
+        )
 
-        if track_id_str in liked:
-            logger.debug(
-                "track_already_liked",
-                extra={"user_id": str(user_id), "track_id": track_id_str},
-            )
-            raise ValueError(f"Track {track_id} is already liked")
+        user.user_liked_link.append(user_liked)
 
-        liked.append(track_id_str)
-        user.liked_songs = liked
+        self.session.add(user_liked)
+        self.session.add(user)
 
         await self.session.execute(
             update(Track)
@@ -79,7 +69,7 @@ class LikeService:
 
         logger.info(
             "track_liked",
-            extra={"user_id": str(user_id), "track_id": track_id_str},
+            extra={"user_id": str(user_id), "track_id": str(track_id)},
         )
         return True
 
@@ -97,15 +87,13 @@ class LikeService:
         if track is None:
             return False
 
-        liked: list[str] = list(user.liked_songs or [])
-        track_id_str = str(track_id)
+        stmt = delete(UserLikedTrack).where(UserLikedTrack.user_id == user_id, UserLikedTrack.track_id == track_id)
+        liked = await self.session.execute(stmt)
+        liked_deleted = liked.rowcount
 
-        if track_id_str not in liked:
-            raise ValueError(f"Track {track_id} is not in liked songs")
-
-        liked.remove(track_id_str)
-        user.liked_songs = liked
-
+        if liked_deleted == 0:
+            raise NotLiked(user_id, track_id)
+            
         await self.session.execute(
             update(Track)
             .where(Track.id == track_id)
@@ -115,7 +103,7 @@ class LikeService:
 
         logger.info(
             "track_unliked",
-            extra={"user_id": str(user_id), "track_id": track_id_str},
+            extra={"user_id": str(user_id), "track_id": str(track_id)},
         )
         return True
 
@@ -123,46 +111,58 @@ class LikeService:
         self,
         user_id: uuid.UUID,
         limit: int = 50,
-        offset: int = 0,
-    ) -> list[Track]:
+        cursor: uuid.UUID | None = None
+    ) -> dict[list[Track]]:
         """Return Track objects for every track in user's liked_songs list."""
-        user = await self._get_user(user_id)
-        if not user or not user.liked_songs:
-            logger.debug(
-                "liked_tracks_empty",
-                extra={"user_id": str(user_id)},
-            )
-            return []
 
-        liked_ids = [
-            uuid.UUID(tid) for tid in (user.liked_songs or [])
-        ]
-        # Respect pagination on the liked list first, then fetch tracks
-        page_ids = liked_ids[offset: offset + limit]
-        if not page_ids:
-            logger.debug(
-                "liked_tracks_page_empty",
-                extra={"user_id": str(user_id), "offset": offset, "limit": limit},
-            )
-            return []
-
-        result = await self.session.execute(
-            select(Track).where(Track.id.in_(page_ids))
+        stmt = (
+        select(UserLikedTrack)
+        .where(UserLikedTrack.user_id == user_id)
+        .order_by(UserLikedTrack.added_at.desc(), UserLikedTrack.track_id.desc())
+        .limit(limit + 1)
+        .options(selectinload(UserLikedTrack.track))
         )
-        tracks = result.scalars().all()
-        track_map = {str(t.id): t for t in tracks}
-        liked = [track_map[tid] for tid in [str(i) for i in page_ids] if tid in track_map]
+
+        if cursor:
+            date_str, track_id = cursor.split("__")
+            last_date = datetime.fromisoformat(date_str)
+            
+            stmt = stmt.where(
+                (UserLikedTrack.created_at < last_date)| 
+                (
+                    (UserLikedTrack.added_at == last_date) &
+                    (UserLikedTrack.track_id < uuid.UUID(track_id))
+                )
+            )
+
+        result = await self.session.execute(stmt)
+        liked = result.scalars.all()
+
+        has_more = len(liked) > limit
+        liked = liked[:limit]
+
+        next_cursor = None
+        if liked and has_more:
+            last = liked[-1]
+            next_cursor = f"{last.created_at.isoformat()}__{last.track_id}"
+        
         logger.debug(
             "liked_tracks_read",
             extra={
                 "user_id": str(user_id),
-                "total_liked": len(liked_ids),
-                "returned": len(liked),
-                "offset": offset,
+                "total_liked": len(liked),
+                "cursor": cursor,
                 "limit": limit,
             },
         )
-        return liked
+
+        return {
+            "items": [{"track": item.track, "liked_at": item.added_at} for item in liked],
+            "next_cursor": next_cursor,
+            "has_more": has_more
+        }
+
+ 
 
     async def is_track_liked(
         self,

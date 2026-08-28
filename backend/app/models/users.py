@@ -12,7 +12,7 @@ from pydantic import EmailStr
 from ..schemas.creator import CreatorProfileRequestStatus, CreatorType
 
 if TYPE_CHECKING:
-    from .tracks import Track
+    from .tracks import Track, UserLikedTrack
     from .albums import Album
     from .playlists import Playlist
 
@@ -46,9 +46,10 @@ class User(UserBase, table=True):
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime | None = Field(default=None, description="the last time when user data was updated")
 
-    liked_songs: list[uuid.UUID] | None = Field(default=None, sa_column=Column(JSON))
+    user_liked_link: list["UserLikedTrack"] = Relationship(back_populates="user")
     own_playlists: list["Playlist"] = Relationship(back_populates="owner")
     liked_albums: list[uuid.UUID] | None = Field(default=None, sa_column=Column(JSON))
+    follows: list[uuid.UUID] | None = Field(default=None, sa_column=Column(JSON))
 
     creator_profile: Optional["CreatorProfile"] = Relationship(back_populates="user", sa_relationship_kwargs={"uselist": False})
     admin_profile: Optional["AdminProfile"] = Relationship(back_populates="user", sa_relationship_kwargs={"uselist": False})

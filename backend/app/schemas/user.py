@@ -1,12 +1,12 @@
 import uuid
 
-from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from pydantic import BaseModel, Field, EmailStr
 
 from ..models.users import UserRole
 
 class UserBase(BaseModel):
     username: str
-    email: str
+    email: EmailStr
     role: UserRole | None = None
 
 # Properties to receive via API on creation
@@ -51,19 +51,6 @@ class CreatorProfileRead(BaseModel):
     
     class Config:
         from_attributes = True
-
-
-# class ArtistProfileResponse(BaseModel):
-#     id: uuid.UUID
-#     name: str
-#     bio: str | None
-#     verified: bool
-#     monthly_listeners: int | None
-#     followers: int | None
-#     album_count: int
-
-#     class Config:
-#         from_attributes = True
 
 class AdminProfileRead(BaseModel):
     department: str | None

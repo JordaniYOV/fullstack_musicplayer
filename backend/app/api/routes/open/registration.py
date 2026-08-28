@@ -1,16 +1,17 @@
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 
 from app.crud import user
 from app.schemas.user import UserRegister, UserCreate, UserPublic
+from app.schemas.token import Message
 from app.api.deps import SessionDep
 from app.models.users import UserRole
 
 router = APIRouter()
 
-@router.post('/signup', response_model=UserPublic)
-async def register_user(session: SessionDep, user_in: UserRegister) -> Any:
+@router.post('/signup')
+async def register_user(session: SessionDep, user_in: UserRegister, status_code=status.HTTP_201_CREATED) -> Any:
     User = await user.get_user_by_email(session=session, email=user_in.email)
     if User: 
         raise HTTPException(
@@ -24,4 +25,5 @@ async def register_user(session: SessionDep, user_in: UserRegister) -> Any:
         role=UserRole.USER
     )
     User = await user.create_user(session=session, user_create=user_create)
-    return User
+    
+    return Message(message="User created, success!")

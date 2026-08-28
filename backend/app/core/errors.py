@@ -53,6 +53,14 @@ class NotFoundError(AppError):
             details={"resource": resource, "identifier": identifier}
         )
 
+class NotLiked(AppError):
+    """track wasn't liked"""
+    def __init__(self, user_id: str, track_id: str):
+        super().__init__(
+            message="Track was not liked",
+            status_code=404,
+            details={"user_id": user_id, "track_id": track_id}
+        )
 
 class AlreadyExistsError(AppError):
     """Resource already exists"""

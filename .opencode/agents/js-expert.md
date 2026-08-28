@@ -1,7 +1,7 @@
 ---
 description: JavaScript/frontend разработчик — пишет код, тесты и UI по плану
 mode: subagent
-model: openrouter/stealth/ox-alpha
+model: openrouter/z-ai/glm-5.3-flash
 temperature: 0.2
 steps: 20
 permission:

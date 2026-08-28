@@ -11,7 +11,7 @@ Album saves
     DELETE /me/albums/{album_id}/save
     GET    /me/albums/saved
 
-Artist follows
+Creator follows
     POST   /me/artists/{artist_id}/follow
     DELETE /me/artists/{artist_id}/follow
 """
@@ -20,11 +20,13 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, HTTPException
+from psycopg import IntegrityError
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.services.like import LikeService
 from app.schemas.token import Message
 from app.schemas.search import TrackSearchResult, AlbumSearchResult
+from app.core.errors import AppError
 
 router = APIRouter(prefix="/me", tags=["library"])
 
@@ -50,8 +52,12 @@ async def like_track(
             user_id=current_user.id,
             track_id=track_id,
         )
-    except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc))
+    except IntegrityError as e:
+        raise AppError(
+            message="User already liked that track", 
+            status_code="409", 
+            details=str(e)
+        )
 
     if not ok:
         raise HTTPException(status_code=404, detail="Track not found")
@@ -68,14 +74,12 @@ async def unlike_track(
     current_user: CurrentUser,
     session: SessionDep,
 ):
-    try:
-        ok = await _svc(session).unlike_track(
-            user_id=current_user.id,
-            track_id=track_id,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-
+  
+    ok = await _svc(session).unlike_track(
+        user_id=current_user.id,
+        track_id=track_id,
+    )
+   
     if not ok:
         raise HTTPException(status_code=404, detail="Track not found")
     return Message(message="Track removed from liked songs")
@@ -91,18 +95,12 @@ async def get_liked_tracks(
     session: SessionDep,
 ):
     tracks = await _svc(session).get_liked_tracks(user_id=current_user.id)
+    liked = tracks["items"]
     return [
         TrackSearchResult(
-            id=t.id,
-            title=t.title,
-            creator=t.creator,
-            genre=t.genre,
-            duration_sec=t.duration_sec,
-            album_id=t.album_id,
-            all_time_plays=t.all_time_plays,
-            likes=t.likes,
+            **l
         )
-        for t in tracks
+        for l in liked
     ]
 
 

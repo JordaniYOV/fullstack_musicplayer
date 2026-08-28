@@ -1,6 +1,8 @@
 import uuid
+
+from datetime import datetime
 from typing import TYPE_CHECKING
-from sqlmodel import SQLModel, Field, Relationship
+from sqlmodel import SQLModel, Field, Relationship, Index
 
 if TYPE_CHECKING:
     from .users import User
@@ -14,6 +16,12 @@ class PlaylistTrack(SQLModel, table=True):
     playlist: "Playlist" = Relationship(back_populates="tracks")
     track: "Track" = Relationship(back_populates="playlists")
     order: int = Field(default=0, description="The order of the track in the playlist")
+    added_at: datetime = Field(default_factory=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_playlist_order", "playlist_id", "order"), 
+        Index("idx_playlist_added", "playlist_id", "added_at")
+    )
 
 #Playlist's models
 class PlaylistBase(SQLModel):

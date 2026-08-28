@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # SECRET_KEY: str = secrets.token_urlsafe(32)
     SECRET_KEY: str = "HEFHFUHFNOFEKJIOYTOI"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 5
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     REFRESH_TOKEN_EXPIRE_SECONDS: int = 30 * 24 * 60 * 60
 

@@ -2,6 +2,7 @@ from typing import Any
 
 from uuid import UUID
 from sqlmodel import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from app.core.security import get_password_hash, verify_password
@@ -35,7 +36,11 @@ async def update_user(*, session: AsyncSession, db_user: User, user_in: UserUpda
     return db_user
 
 async def get_user_by_email(*, session: AsyncSession, email: str) -> User | None: 
-    statement = select(User).where(User.email == email)
+    statement = (
+        select(User)
+        .where(User.email == email)
+        )
+    
     session_user_obj = await session.execute(statement)
     session_user = session_user_obj.scalar_one_or_none()
     return session_user

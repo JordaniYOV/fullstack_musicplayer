@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, Request
+﻿from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from typing import Annotated
@@ -26,7 +26,7 @@ def set_refresh_token_cookie(response: Response, refresh_token: str) -> None:
         path="/auth"
     )
 
-@router.post("/login/access-token")
+@router.post("/login/access-token", response_model=Token)
 async def login_access_token(
     response: Response, session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
 ):
@@ -38,8 +38,17 @@ async def login_access_token(
         session=session, email=form_data.username, password=form_data.password
     )
     if not User:
-        raise HTTPException(status_code=400, detail="Inccorernt email or password")
- 
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Inccorernt email or password"
+        )
+
+    if not User.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, 
+            detail="Account is inactive"
+        )
+
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     refresh_token_expires = timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     scopes = [s.value for s in RoleScopeSevice.get_scopes(User.role.value)]
@@ -47,6 +56,7 @@ async def login_access_token(
     access_token = security.create_access_token(subject=User.id, expires_delta=access_token_expires, scopes=scopes, role=User.role.value)
 
     user_id = User.id
+
     await security.delete_refresh_token(session, user_id)
     refresh_token = await security.create_refresh_token(subject=user_id, expires_delta=refresh_token_expires, user_id=user_id, session=session)
 
@@ -54,8 +64,7 @@ async def login_access_token(
 
     return Token(
         access_token=access_token,
-        token_type="bearer", 
-        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60  
+        token_type="bearer"
     )
 
 @router.post("/refresh")

@@ -9,9 +9,20 @@ from pydantic import BaseModel
 from .albums import Album
 
 if TYPE_CHECKING:
-    from .users import CreatorProfile
+    from .users import CreatorProfile, User
     from .playlists import PlaylistTrack
 
+class UserLikedTrack(SQLModel, table=True):
+    user_id: UUID = Field(foreign_key="user.id", primary_key=True, ondelete="CASCADE")
+    track_id: UUID = Field(foreign_key="track.id", primary_key=True, ondelete="CASCADE")
+    added_at: datetime = Field(default_factory=datetime.utcnow)
+
+    user: "User" = Relationship(back_populates="user_liked_link")
+    track: "Track" = Relationship(back_populates="liked_by_link")
+
+    __table_args__ = (
+        Index("idx_user_liked_added", "user_id", "added_at"),
+    )
 
 class TrackBase(SQLModel):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
@@ -37,6 +48,8 @@ class Track(TrackBase, table=True):
     album: "Album" = Relationship(back_populates="tracks")
     playlists: list["PlaylistTrack"] = Relationship(back_populates="track")
     
+    liked_by_link: list["UserLikedTrack"] = Relationship(back_populates="track")
+
 class TrackQualityBase(SQLModel):
     id: UUID = Field(primary_key=True, foreign_key="track.id", ondelete='CASCADE')
     audio_file: bytes

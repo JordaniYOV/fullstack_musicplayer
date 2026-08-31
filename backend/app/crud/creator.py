@@ -2,7 +2,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 
-from app.models.users import CreatorProfile
+from app.models.creator import CreatorProfile
 from app.schemas.creator import CreatorProfileCreate, CreatorProfileUpdate
 
 

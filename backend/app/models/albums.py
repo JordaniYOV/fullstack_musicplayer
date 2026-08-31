@@ -1,11 +1,14 @@
 import uuid
+
 from typing import TYPE_CHECKING
 from datetime import datetime
-from sqlmodel import SQLModel, Field, Relationship
+
+from sqlmodel import SQLModel, Field, Relationship, Index
 
 if TYPE_CHECKING:
     from .tracks import Track
-    from users import CreatorProfile
+    from .users import User
+    from .creator import CreatorProfile
 
 #Album's model
 class AlbumBase(SQLModel):
@@ -24,6 +27,7 @@ class Album(AlbumBase, table=True):
     creator_profile: "CreatorProfile" = Relationship(back_populates="own_albums")
     tracks: list["Track"] = Relationship(back_populates="album", cascade_delete=True)
     cover: "AlbumsCover" = Relationship(back_populates="album")
+    albums_by_link: "AlbumUserLike" = Relationship(back_populates="album")
 
 #Album cover table
 class AlbumsCover(SQLModel, table=True): 
@@ -41,3 +45,16 @@ class PopularAlbums(SQLModel, table=True):
     play_count: int
     calculated_at: datetime = Field(default_factory=datetime.now)
     # album: "Album" = Relationship(back_populates="popular_albums")
+
+#Album UserLike
+class AlbumUserLike(SQLModel, table=True):
+    user_id: uuid.UUID = Field(primary_key=True, foreign_key="user.id", ondelete="CASCADE")
+    album_id: uuid.UUID = Field(primary_key=True, foreign_key="album.id", ondelete="CASCADE")
+
+    added_at: datetime = Field(default_factory=datetime.now)
+    user: "User" = Relationship(back_populates="user_albums_link")
+    album: "Album" = Relationship(back_populates="albums_by_link")
+
+    __table_args__ = (
+        Index("idx_user_album_added", "user_id", "added_at"),
+    )

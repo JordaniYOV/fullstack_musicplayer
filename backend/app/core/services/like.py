@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.users import CreatorProfile, User
 from app.models.tracks import Track, UserLikedTrack
-from app.models.albums import Album
+from app.models.albums import Album, AlbumUserLike
 from app.core.errors import NotLiked
 
 from app.logging_config import get_logger
@@ -192,20 +192,32 @@ class LikeService:
         user, album = await self._get_user_and_album(user_id, album_id)
         if album is None:
             return False
+        
+        existing = await self.session.execute(
+            select(AlbumUserLike).where(
+                AlbumUserLike.user_id==user_id,
+                AlbumUserLike.album_id==album_id
+                )
+            )
+        
+        if existing.scalar_one_or_none() is not None:
+            raise ValueError(f"Album {album_id} is already added by user {user_id}")
 
-        saved: list[str] = list(user.liked_albums or [])
-        album_id_str = str(album_id)
+        user_added = AlbumUserLike(user_id=user_id, album_id=album_id)        
+        
+        self.session.add(user_added)
 
-        if album_id_str in saved:
-            raise ValueError(f"Album {album_id} is already saved")
+        await self.session.execute(
+            update(Album)
+            .where(Album.id == album_id)
+            .values(added_count=Album.added_count + 1)
+        )
 
-        saved.append(album_id_str)
-        user.liked_albums = saved
         await self.session.commit()
 
         logger.info(
-            "album_liked",
-            extra={"user_id": str(user_id), "album_id": album_id_str},
+            "album_added",
+            extra={"user_id": str(user_id), "album_id": str(album_id)},
         )
         return True
 

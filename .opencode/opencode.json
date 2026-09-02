@@ -10,7 +10,7 @@
     "opencode-snip@latest"
   ],
   "permission": {
-    "edit": "ask",
+    "edit": "allow",
     "bash": "ask",
     "external_directory": "ask"
   },

@@ -18,6 +18,10 @@ if TYPE_CHECKING:
     from .playlists import Playlist
     from .creator import CreatorProfile, CreatorUserLike
 
+# Runtime re-export: CreatorProfile/CreatorProfileRequest/CreatorType переехали в models/creator.py,
+# но остальной код исторически импортирует их из models.users
+from .creator import CreatorProfile, CreatorProfileRequest, CreatorType, CreatorUserLike
+
 class UserRole(str, Enum):
     GUEST = "guest" 
     USER = "user"

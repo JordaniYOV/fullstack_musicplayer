@@ -62,6 +62,23 @@ class NotLiked(AppError):
             details={"user_id": user_id, "track_id": track_id}
         )
 
+class NotSaved(AppError):
+    """album wasn't saved to user's library"""
+    def __init__(self, user_id: str, album_id: str):
+        super().__init__(
+            message="Album was not saved",
+            status_code=404,
+            details={"user_id": user_id, "album_id": album_id}
+        )
+
+class NotFollowing(AppError):
+    """creator wasn't followed by user"""
+    def __init__(self, user_id: str, creator_id: str):
+        super().__init__(
+            message="Creator was not followed",
+            status_code=404,
+            details={"user_id": user_id, "creator_id": creator_id}
+        )
 class AlreadyExistsError(AppError):
     """Resource already exists"""
     def __init__(self, resource: str, identifier: str):

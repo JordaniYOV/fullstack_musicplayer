@@ -12,21 +12,21 @@ Album saves
     GET    /me/albums/saved
 
 Creator follows
-    POST   /me/artists/{artist_id}/follow
-    DELETE /me/artists/{artist_id}/follow
+    POST   /me/creators/{creator_id}/follow
+    DELETE /me/creators/{creator_id}/follow
+    GET    /me/creators/followed
 """
 from __future__ import annotations
 
 import uuid
 
 from fastapi import APIRouter, HTTPException
-from psycopg import IntegrityError
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.services.like import LikeService
 from app.schemas.token import Message
-from app.schemas.search import TrackSearchResult, AlbumSearchResult
-from app.core.errors import AppError
+from app.schemas.search import TrackSearchResult, AlbumSearchResult, CreatorSearchResult
+from app.core.errors import NotSaved, NotFollowing
 
 router = APIRouter(prefix="/me", tags=["library"])
 
@@ -54,12 +54,6 @@ async def like_track(
         )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
-    except IntegrityError as e:
-        raise AppError(
-            message="User already liked that track", 
-            status_code="409", 
-            details=str(e)
-        )
 
     if not ok:
         raise HTTPException(status_code=404, detail="Track not found")
@@ -170,8 +164,8 @@ async def unsave_album(
             user_id=current_user.id,
             album_id=album_id,
         )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    except NotSaved as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
     if not ok:
         raise HTTPException(status_code=404, detail="Album not found")
@@ -186,8 +180,14 @@ async def unsave_album(
 async def get_saved_albums(
     current_user: CurrentUser,
     session: SessionDep,
+    limit: int = 20,
+    cursor: str | None = None,
 ):
-    albums = await _svc(session).get_liked_albums(user_id=current_user.id)
+    result = await _svc(session).get_liked_albums(
+        user_id=current_user.id,
+        limit=limit,
+        cursor=cursor,
+    )
     return [
         AlbumSearchResult(
             id=a.id,
@@ -197,11 +197,12 @@ async def get_saved_albums(
             total_tracks=a.total_tracks,
             play_count=a.play_count,
         )
-        for a in albums
+        for item in result["items"]
+        for a in [item["album"]]
     ]
 
 
-# Artist follows
+# Creator follows
 
 @router.post(
     "/creators/{creator_id}/follow",
@@ -213,10 +214,14 @@ async def follow_artist(
     current_user: CurrentUser,
     session: SessionDep,
 ):
-    ok = await _svc(session).follow_creator(
-        user_id=current_user.id,
-        creator_id=creator_id,
-    )
+    try:
+        ok = await _svc(session).follow_creator(
+            user_id=current_user.id,
+            creator_id=creator_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
     if not ok:
         raise HTTPException(status_code=404, detail="Creator not found")
     return Message(message="Now following creator")
@@ -232,10 +237,44 @@ async def unfollow_artist(
     current_user: CurrentUser,
     session: SessionDep,
 ):
-    ok = await _svc(session).unfollow_creator(
-        user_id=current_user.id,
-        creator_id=creator_id,
-    )
+    try:
+        ok = await _svc(session).unfollow_creator(
+            user_id=current_user.id,
+            creator_id=creator_id,
+        )
+    except NotFollowing as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
     if not ok:
         raise HTTPException(status_code=404, detail="Creator not found")
     return Message(message="Unfollowed creator")
+
+
+@router.get(
+    "/creators/followed",
+    response_model=list[CreatorSearchResult],
+    summary="Get followed creators",
+)
+async def get_followed_creators(
+    current_user: CurrentUser,
+    session: SessionDep,
+    limit: int = 20,
+    cursor: str | None = None,
+):
+    result = await _svc(session).get_followed_creators(
+        user_id=current_user.id,
+        limit=limit,
+        cursor=cursor,
+    )
+    return [
+        CreatorSearchResult(
+            id=c.id,
+            name=c.name,
+            bio=c.bio,
+            verified=c.verified,
+            monthly_listeners=c.monthly_listeners,
+            followers=c.followers,
+        )
+        for item in result["items"]
+        for c in [item["creator"]]
+    ]

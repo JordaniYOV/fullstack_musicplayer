@@ -10,7 +10,7 @@ class RateLimiter:
         self._store = storage.RedisStorage("redis://localhost:6379")
         self._limiter = strategies.MovingWindowRateLimiter(self._store)
         self._limits = {
-            "/": parse("5/minute")
+            "/": parse("30/minute")
         }
 
     def get_rule(self, path):

@@ -1,4 +1,4 @@
-from __future__ import annotations
+
 import uuid
 
 from datetime import datetime
@@ -33,7 +33,7 @@ class CreatorProfile(SQLModel, table=True):
 
     own_tracks: list["Track"] = Relationship(back_populates="creator_profile", cascade_delete=True)
     own_albums: list["Album"] = Relationship(back_populates="creator_profile", cascade_delete=True)
-    user: User = Relationship(back_populates="creator_profile", sa_relationship_kwargs={"uselist": False}) 
+    user: "User" = Relationship(back_populates="creator_profile", sa_relationship_kwargs={"uselist": False}) 
     creator_by_link: "CreatorUserLike" = Relationship(back_populates="creator")
 
 class CreatorProfileRequest(SQLModel, table=True):

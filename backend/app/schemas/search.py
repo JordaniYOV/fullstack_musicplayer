@@ -7,6 +7,7 @@ request instead of three.
 """
 from __future__ import annotations
 
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -21,6 +22,7 @@ class TrackSearchResult(BaseModel):
     album_id: UUID | None = None
     all_time_plays: int
     likes: int
+    added_at: datetime | None = None
 
     class Config:
         from_attributes = True

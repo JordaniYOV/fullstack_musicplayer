@@ -7,21 +7,21 @@ Spotify equivalents
 - Like an album      -> "Add to Library"
 - Follow an creator  -> "Follow"
 """
-from __future__ import annotations
 
 import uuid
 
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import select, update, delete
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.users import CreatorProfile, User
+from app.models.users import CreatorProfile
 from app.models.tracks import Track, UserLikedTrack
 from app.models.albums import Album, AlbumUserLike
 from app.models.creator import CreatorUserLike
+from app.crud.track import get_track_by_id
+from app.crud.creator import get_creator_by_id
 from app.core.errors import NotLiked, NotSaved, NotFollowing
 
 from app.logging_config import get_logger
@@ -45,7 +45,8 @@ class LikeService:
         Returns True if liked, False if track not found.
         Raises ValueError if already liked (idempotent - caller can ignore).
         """
-        user, track = await self._get_user_and_track(user_id, track_id)
+        track = await get_track_by_id(session=self.session, track_id=track_id)
+
         if track is None:
             return False
 
@@ -84,7 +85,8 @@ class LikeService:
         Returns True if unliked, False if track not found.
         Raises NotLiked if track was not liked.
         """
-        user, track = await self._get_user_and_track(user_id, track_id)
+        track = await get_track_by_id(session=self.session, track_id=track_id)
+
         if track is None:
             return False
 
@@ -330,7 +332,7 @@ class LikeService:
         Returns False if creator not found.
         Raises ValueError if already following.
         """
-        creator = await self._get_creator(creator_id)
+        creator = await get_creator_by_id(session=self.session, creator_id=creator_id)
         if creator is None:
             logger.warning(
                 "follow_creator_not_found",
@@ -373,7 +375,7 @@ class LikeService:
         (never below zero). Returns False if creator not found.
         Raises NotFollowing if user was not following the creator.
         """
-        creator = await self._get_creator(creator_id)
+        creator = await get_creator_by_id(session=self.session, creator_id=creator_id)
         if creator is None:
             return False
 
@@ -453,30 +455,3 @@ class LikeService:
             "next_cursor": next_cursor,
             "has_more": has_more,
         }
-
-    # Private helpers
-
-    async def _get_user(self, user_id: uuid.UUID) -> Optional[User]:
-        result = await self.session.execute(
-            select(User).where(User.id == user_id)
-        )
-        return result.scalar_one_or_none()
-
-    async def _get_user_and_track(
-        self,
-        user_id: uuid.UUID,
-        track_id: uuid.UUID,
-    ) -> tuple[Optional[User], Optional[Track]]:
-        user = await self._get_user(user_id)
-        if user is None:
-            return None, None
-        result = await self.session.execute(
-            select(Track).where(Track.id == track_id)
-        )
-        return user, result.scalar_one_or_none()
-
-    async def _get_creator(self, creator_id: uuid.UUID) -> CreatorProfile | None:
-        result = await self.session.execute(
-            select(CreatorProfile).where(CreatorProfile.id == creator_id)
-        )
-        return result.scalar_one_or_none()

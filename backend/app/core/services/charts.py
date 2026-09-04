@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 
 from typing import Any, Dict, Optional, Sequence, Tuple
 from sqlalchemy import and_, desc, func, select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Session
 import redis.asyncio as aioredis
@@ -241,35 +242,57 @@ class ChartServiceAsync:
 
         current_stats = await self.get_period_stats(current_period, now)
         previous_stats = await self.get_period_stats(previous_period, current_period)
-     
-        trending = []
-      
-        for track_id, current in current_stats.items(): 
+
+        candidates = []
+        for track_id, current in current_stats.items():
             previous = previous_stats.get(track_id, {'plays': 0, 'rank': 999})
-            
-            if current['plays'] > 10: 
+
+            if current['plays'] > 10:
                 velocity = (current['plays'] - previous['plays']) / max(previous['plays'], 1)
 
                 if velocity > 0.5:
+                    candidates.append((velocity, track_id, current, previous))
 
-                    trending.append(TrendingTrack(
-                        track_id=track_id, 
+        trending = []
+        if candidates:
+            tracks_query = (
+                select(Track)
+                .where(Track.id.in_([c[1] for c in candidates]))
+                .options(selectinload(Track.album))
+            )
+            tracks_result = await self.session.execute(tracks_query)
+            tracks = {t.id: t for t in tracks_result.scalars().all()}
+
+            for velocity, track_id, current, previous in candidates:
+                track = tracks.get(track_id)
+                if track is None:
+                    continue
+
+                trending.append((
+                    velocity,
+                    TrendingTrack(
+                        track_id=track_id,
                         title=current['title'],
-                        creator=current['creator'], 
-                        current_rank=current['rank'], 
-                        previous_rank=previous['rank'] if previous['plays'] > 0 else None, 
-                        position_change=previous['rank'] - current['rank'] if previous['plays'] > 0 else 999, 
-                        velocity=velocity
-                    ))
+                        creator=current['creator'],
+                        duration=track.duration_sec,
+                        plays=current['plays'],
+                        added_at=track.created_at,
+                        album=track.album.album_name if track.album else None,
+                        current_rank=current['rank'],
+                        previous_rank=previous['rank'] if previous['plays'] > 0 else None,
+                        position_change=previous['rank'] - current['rank'] if previous['plays'] > 0 else 999,
+                    ),
+                ))
 
-        return sorted(trending, key=lambda x:x.velocity, reverse=True)[:limit]
+        trending.sort(key=lambda pair: pair[0], reverse=True)
+        return [entry for _, entry in trending[:limit]]
 
     @log_chart_operation(LogConfig(operation="return n tracks"))
     async def get_tracks(self, limit: int = 10): 
         """
         Get and return n tracks, if trends is empty
         """
-        statement = select(Track).limit(limit)
+        statement = select(Track).limit(limit).options(selectinload(Track.album))
         tracks_obj = await self.session.execute(statement)
         tracks = tracks_obj.scalars().all()
         trending = []
@@ -280,6 +303,8 @@ class ChartServiceAsync:
                     creator=track.creator,
                     duration=track.duration_sec, 
                     plays=track.all_time_plays,
+                    added_at=track.created_at,
+                    album=track.album.album_name if track.album else None,
                     current_rank=rank, 
                 ))
 

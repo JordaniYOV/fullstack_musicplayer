@@ -84,3 +84,14 @@ async def add_track(
     if album_existed == True: 
         return Message(message=f"Album {album_name} already exists, tracks added to that album. {track_existed}")
     return Message(message=f"Album {album_name} was created, tracks added to that album. {track_existed}")
+
+async def get_track_by_id(session: AsyncSession, track_id: uuid.UUID) -> Track | None:
+    """
+    Get track by id
+    """
+    result = await session.execute(
+        select(Track).where(Track.id == track_id)
+    )
+    track = result.scalar_one_or_none()
+
+    return track

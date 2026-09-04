@@ -149,6 +149,8 @@ class TrendingTrack(BaseModel):
     creator: str
     duration: int
     plays: int 
+    added_at: datetime | None = None
+    album: str | None = None
     current_rank: int
     previous_rank: int | None = None
     position_change: int | None = None

@@ -101,6 +101,7 @@ async def get_liked_tracks(
             album_id=t.album_id,
             all_time_plays=t.all_time_plays,
             likes=t.likes,
+            added_at=item["liked_at"],
         )
         for item in result["items"]
         for t in [item["track"]]

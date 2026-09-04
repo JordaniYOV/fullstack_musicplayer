@@ -8,8 +8,9 @@ from app.schemas.creator import CreatorProfileCreate, CreatorProfileUpdate
 
 async def get_creator_by_id(session: AsyncSession, creator_id: int) -> CreatorProfile | None:
     """Get creator profile by id"""
-    statement = select(CreatorProfile).where(CreatorProfile.id == creator_id)
-    creator = await session.execut(statement).scalar_one_or_none()
+    creator = await session.execute(
+        select(CreatorProfile).where(CreatorProfile.id == creator_id)
+    ).scalar_one_or_none()
     return creator
 
 async def get_creator_by_user_id(session: AsyncSession, user_id: UUID): 

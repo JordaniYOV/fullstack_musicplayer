@@ -11,11 +11,12 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import SessionDep
+from app.api.deps import AlbumServiceDep, SessionDep
 from app.models.albums import Album, PopularAlbums
 from app.models.tracks import Track
 from app.schemas.search import AlbumSearchResult, TrackSearchResult
@@ -40,6 +41,22 @@ class AlbumDetailResponse(BaseModel):
 
 
 # Routes 
+
+@router.get(
+    "/cover", 
+    summary="Get album's cover", 
+)
+async def get_albums_cover(service: AlbumServiceDep, album_id):
+    """
+    Recieve album's cover with album_id
+    """
+    cover = await service.get_album_cover(album_id)
+
+    return Response(
+            content=cover.album_cover,
+            media_type=cover.cover_type,
+            headers={"Cache-Control": "public, max-age=86400"}
+        )
 
 @router.get(
     "/popular",

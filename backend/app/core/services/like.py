@@ -25,6 +25,7 @@ from app.crud.creator import get_creator_by_id
 from app.core.errors import NotLiked, NotSaved, NotFollowing
 
 from app.logging_config import get_logger
+from app.core.services.utils.cursor_pagination import cursor_paginate
 
 logger = get_logger("app.core.services.like", service="LikeSerice", engine="psycopg3")
 
@@ -114,55 +115,38 @@ class LikeService:
         self,
         user_id: uuid.UUID,
         limit: int = 50,
-        cursor: uuid.UUID | None = None
+        cursor: str | None = None
     ) -> dict[list[Track]]:
         """Return Track objects for every track in user's liked_songs list."""
 
         stmt = (
             select(UserLikedTrack)
             .where(UserLikedTrack.user_id == user_id)
-            .order_by(UserLikedTrack.added_at.desc(), UserLikedTrack.track_id.desc())
-            .limit(limit + 1)
             .options(selectinload(UserLikedTrack.track))
         )
 
-        if cursor:
-            date_str, track_id = cursor.split("__")
-            last_date = datetime.fromisoformat(date_str)
-
-            stmt = stmt.where(
-                (UserLikedTrack.added_at < last_date) |
-                (
-                    (UserLikedTrack.added_at == last_date) &
-                    (UserLikedTrack.track_id < uuid.UUID(track_id))
-                )
-            )
-
-        result = await self.session.execute(stmt)
-        liked = result.scalars().all()
-
-        has_more = len(liked) > limit
-        liked = liked[:limit]
-
-        next_cursor = None
-        if liked and has_more:
-            last = liked[-1]
-            next_cursor = f"{last.added_at.isoformat()}__{last.track_id}"
+        page = await cursor_paginate(
+            session=self.session, 
+            stmt=stmt,
+            order_by=[(UserLikedTrack.added_at, "desc"), (UserLikedTrack.track_id, "desc")],
+            limit=limit,
+            cursor=cursor
+        )
 
         logger.debug(
             "liked_tracks_read",
             extra={
                 "user_id": str(user_id),
-                "total_liked": len(liked),
+                "total_liked": len(page["items"]),
                 "cursor": cursor,
                 "limit": limit,
             },
         )
 
         return {
-            "items": [{"track": item.track, "liked_at": item.added_at} for item in liked],
-            "next_cursor": next_cursor,
-            "has_more": has_more
+            "items": [{"track": item.track, "liked_at": item.added_at} for item in page["items"]],
+            "next_cursor": page["next_cursor"],
+            "has_more": page["has_more"]
         }
 
     async def is_track_liked(
@@ -274,48 +258,29 @@ class LikeService:
         stmt = (
             select(AlbumUserLike)
             .where(AlbumUserLike.user_id == user_id)
-            .order_by(AlbumUserLike.added_at.desc(), AlbumUserLike.album_id.desc())
-            .limit(limit + 1)
             .options(selectinload(AlbumUserLike.album))
         )
 
-        if cursor:
-            date_str, album_id = cursor.split("__")
-            last_date = datetime.fromisoformat(date_str)
-
-            stmt = stmt.where(
-                (AlbumUserLike.added_at < last_date) |
-                (
-                    (AlbumUserLike.added_at == last_date) &
-                    (AlbumUserLike.album_id < uuid.UUID(album_id))
-                )
-            )
-
-        result = await self.session.execute(stmt)
-        saved = result.scalars().all()
-
-        has_more = len(saved) > limit
-        saved = saved[:limit]
-
-        next_cursor = None
-        if saved and has_more:
-            last = saved[-1]
-            next_cursor = f"{last.added_at.isoformat()}__{last.album_id}"
+        page = await cursor_paginate(
+            session=self.session,
+            stmt=stmt,
+            order_by=[(AlbumUserLike.added_at, "desc"), (AlbumUserLike.album_id, "desc")]
+        )
 
         logger.debug(
             "liked_albums_read",
             extra={
                 "user_id": str(user_id),
-                "total_saved": len(saved),
+                "total_saved": len(page["items"]),
                 "cursor": cursor,
                 "limit": limit,
             },
         )
 
         return {
-            "items": [{"album": item.album, "saved_at": item.added_at} for item in saved],
-            "next_cursor": next_cursor,
-            "has_more": has_more,
+            "items": [{"album": item.album, "saved_at": item.added_at} for item in page["items"]],
+            "next_cursor": page["next_cursor"],
+            "has_more": page["has_more"],
         }
 
     # Creator follow
@@ -411,46 +376,29 @@ class LikeService:
         stmt = (
             select(CreatorUserLike)
             .where(CreatorUserLike.user_id == user_id)
-            .order_by(CreatorUserLike.added_at.desc(), CreatorUserLike.creator_id.desc())
-            .limit(limit + 1)
             .options(selectinload(CreatorUserLike.creator))
         )
 
-        if cursor:
-            date_str, creator_id = cursor.split("__")
-            last_date = datetime.fromisoformat(date_str)
-
-            stmt = stmt.where(
-                (CreatorUserLike.added_at < last_date) |
-                (
-                    (CreatorUserLike.added_at == last_date) &
-                    (CreatorUserLike.creator_id < uuid.UUID(creator_id))
-                )
-            )
-
-        result = await self.session.execute(stmt)
-        followed = result.scalars().all()
-
-        has_more = len(followed) > limit
-        followed = followed[:limit]
-
-        next_cursor = None
-        if followed and has_more:
-            last = followed[-1]
-            next_cursor = f"{last.added_at.isoformat()}__{last.creator_id}"
+        page = await cursor_paginate(
+            session=self.session,
+            stmt=stmt,
+            order_by=[(CreatorUserLike.added_at, "desc"), (CreatorUserLike.creator_id, "desc")],
+            limit=limit,
+            cursor=cursor
+        )
 
         logger.debug(
             "followed_creators_read",
             extra={
                 "user_id": str(user_id),
-                "total_followed": len(followed),
+                "total_followed": len(page["items"]),
                 "cursor": cursor,
                 "limit": limit,
             },
         )
 
         return {
-            "items": [{"creator": item.creator, "followed_at": item.added_at} for item in followed],
-            "next_cursor": next_cursor,
-            "has_more": has_more,
+            "items": [{"creator": item.creator, "followed_at": item.added_at} for item in page["items"]],
+            "next_cursor": page["next_cursor"],
+            "has_more": page["has_more"],
         }

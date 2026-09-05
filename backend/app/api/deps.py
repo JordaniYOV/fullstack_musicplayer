@@ -12,6 +12,7 @@ from fastapi.security import SecurityScopes
 
 from app.core.db import async_engine
 from app.core.services.play_event import PlayEventService
+from app.core.services.album import AlbumService
 from app.models.users import User
 from app.schemas.token import TokenPayload
 from fastapi.security import OAuth2PasswordBearer
@@ -160,4 +161,14 @@ async def get_play_event_service(
 
     return PlayEventService(session=session, redis=redis, kafka_producer=None)
 
+async def get_album_service(
+        session: SessionDep,
+) -> AlbumService:
+    """
+    Inject album service with session dependencies
+    """
+
+    return AlbumService(session=session)
+
+AlbumServiceDep = Annotated[AlbumService, Depends(get_album_service)]
 PlayEventServiceDep = Annotated[PlayEventService, Depends(get_play_event_service)]

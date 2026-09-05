@@ -10,7 +10,7 @@ from sqlmodel import Session
 import redis.asyncio as aioredis
 
 from app.logging_config import get_logger
-from .decorators import log_chart_operation, LogConfig
+from .utils.decorators import log_chart_operation, LogConfig
 from app.models.tracks import DailyTop, MonthlyTop, PlayEvent, Track, ChartEntry, ChartResponse, TrendingTrack, WeeklyTop
 from app.core.redis.cache_chart import ChartCacheServiceAsync
 

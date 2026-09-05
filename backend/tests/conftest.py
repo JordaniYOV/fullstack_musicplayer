@@ -22,19 +22,9 @@ from alembic import command
 from app.api.deps import get_db
 from app.models.users import UserRole, CreatorType
 
-TEST_DB_URL = "postgresql+psycopg://postgres:1234@localhost:5431/muse"
-# TEST_SYNC_DB_URL = "postgres://test:test@localhost:5433/test_charts"
+TEST_DB_URL = "postgresql+psycopg://postgres:1234@localhost:5433/muse_test"
+
 TEST_REDIS_URL = "redis://localhost:6379"
-
-# @pytest.fixture(scope='session', autouse=True)
-# def db() -> Generator[Session, None, None]: 
-#     with Session(engine) as session: 
-#         yield session
-
-# @pytest.fixture(scope="module")
-# def client() -> Generator[TestClient, None, None]: 
-#     with TestClient(app) as c: 
-#         yield c
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())

@@ -12,7 +12,7 @@ import uuid
 
 from datetime import datetime
 
-from sqlalchemy import select, update, delete
+from sqlalchemy import select, update, delete, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -100,7 +100,7 @@ class LikeService:
         await self.session.execute(
             update(Track)
             .where(Track.id == track_id)
-            .values(likes=Track.likes - 1 if track.likes > 0 else 0)
+            .values(likes=func.greatest(Track.likes - 1, 0 ))
         )
         await self.session.commit()
 
@@ -238,7 +238,8 @@ class LikeService:
         result = await self.session.execute(
             select(Album).where(Album.id == album_id)
         )
-        if result.scalar_one_or_none() is None:
+        album = result.scalar_one_or_none()
+        if album is None:
             return False
 
         stmt = delete(AlbumUserLike).where(
@@ -253,8 +254,7 @@ class LikeService:
         await self.session.execute(
             update(Album)
             .where(Album.id == album_id)
-            .where(Album.added_count > 0)
-            .values(added_count=Album.added_count - 1)
+            .values(added_count=func.greatest(Album.added_count - 1, 0))
         )
         await self.session.commit()
 
@@ -391,8 +391,7 @@ class LikeService:
         await self.session.execute(
             update(CreatorProfile)
             .where(CreatorProfile.id == creator_id)
-            .where(CreatorProfile.followers > 0)
-            .values(followers=CreatorProfile.followers - 1)
+            .values(followers=func.greatest(CreatorProfile.followers - 1, 0))
         )
         await self.session.commit()
 

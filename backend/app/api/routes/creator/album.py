@@ -1,5 +1,6 @@
-from typing import Annotated
-from fastapi import APIRouter, HTTPException, UploadFile, File
+
+from typing import List
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from sqlmodel import select
 
 from ...deps import SessionDep, CreatorUser
@@ -12,10 +13,10 @@ router = APIRouter()
 async def upload_album(
     session: SessionDep, 
     current_user: CreatorUser,
-    tracks: Annotated[list[UploadFile], File(description="To add whole album or single track")],
-    album_name: str,
-    album_cover: UploadFile | None = None,
-    release_year:  int = None,
+    album_name: str = Form(...),
+    tracks: List[UploadFile] = File(description="Load tracks"),
+    album_cover: UploadFile | None = File(None),
+    release_year:  int | None = Form(None),
 ):
     """Create album"""
     if not current_user.creator_profile:

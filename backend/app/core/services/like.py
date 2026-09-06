@@ -114,7 +114,7 @@ class LikeService:
     async def get_liked_tracks(
         self,
         user_id: uuid.UUID,
-        limit: int = 50,
+        limit: int,
         cursor: str | None = None
     ) -> dict[list[Track]]:
         """Return Track objects for every track in user's liked_songs list."""
@@ -251,7 +251,7 @@ class LikeService:
     async def get_liked_albums(
         self,
         user_id: uuid.UUID,
-        limit: int = 20,
+        limit: int,
         cursor: str | None = None,
     ) -> dict:
         """Return saved albums for user as cursor-paginated dict."""
@@ -369,7 +369,7 @@ class LikeService:
     async def get_followed_creators(
         self,
         user_id: uuid.UUID,
-        limit: int = 20,
+        limit: int,
         cursor: str | None = None,
     ) -> dict:
         """Return followed creators for user as cursor-paginated dict."""

@@ -7,11 +7,18 @@ request instead of three.
 """
 from __future__ import annotations
 
+from typing import TypeVar, Generic
 from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+T = TypeVar('T')
+
+class PaginationResponse(BaseModel, Generic[T]):
+    items: list[T]
+    has_more: bool
+    next_cursor: str | None = None
 
 class TrackSearchResult(BaseModel):
     id: UUID

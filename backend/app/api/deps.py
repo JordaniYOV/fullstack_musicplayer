@@ -21,6 +21,7 @@ from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
 
 from app.models.users import UserRole
+from app.core.services.like import LikeService
 
 
 
@@ -170,5 +171,15 @@ async def get_album_service(
 
     return AlbumService(session=session)
 
+async def get_like_service(
+        session: SessionDep
+) -> LikeService:
+    """
+    Inject Like service with session dep
+    """
+
+    return LikeService(session=session)
+
+LikeServiceDep = Annotated[LikeService, Depends(get_like_service)]
 AlbumServiceDep = Annotated[AlbumService, Depends(get_album_service)]
 PlayEventServiceDep = Annotated[PlayEventService, Depends(get_play_event_service)]

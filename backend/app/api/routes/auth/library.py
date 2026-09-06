@@ -22,17 +22,13 @@ import uuid
 
 from fastapi import APIRouter, HTTPException
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, LikeServiceDep
 from app.core.services.like import LikeService
 from app.schemas.token import Message
-from app.schemas.search import TrackSearchResult, AlbumSearchResult, CreatorSearchResult
+from app.schemas.search import TrackSearchResult, AlbumSearchResult, CreatorSearchResult, PaginationResponse
 from app.core.errors import NotSaved, NotFollowing
 
 router = APIRouter(prefix="/me", tags=["library"])
-
-
-def _svc(session: SessionDep) -> LikeService:
-    return LikeService(session)
 
 
 # Track likes
@@ -45,10 +41,10 @@ def _svc(session: SessionDep) -> LikeService:
 async def like_track(
     track_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
 ):
     try:
-        ok = await _svc(session).like_track(
+        ok = await service.like_track(
             user_id=current_user.id,
             track_id=track_id,
         )
@@ -68,10 +64,10 @@ async def like_track(
 async def unlike_track(
     track_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
 ):
   
-    ok = await _svc(session).unlike_track(
+    ok = await service.unlike_track(
         user_id=current_user.id,
         track_id=track_id,
     )
@@ -83,15 +79,17 @@ async def unlike_track(
 
 @router.get(
     "/tracks/liked",
-    response_model=list[TrackSearchResult],
+    response_model=PaginationResponse,
     summary="Get liked tracks",
 )
 async def get_liked_tracks(
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
+    limit: int = 20,
+    cursor: str | None = None
 ):
-    result = await _svc(session).get_liked_tracks(user_id=current_user.id)
-    return [
+    result = await service.get_liked_tracks(user_id=current_user.id, limit=limit, cursor=cursor)
+    tracks = [
         TrackSearchResult(
             id=t.id,
             title=t.title,
@@ -107,6 +105,12 @@ async def get_liked_tracks(
         for t in [item["track"]]
     ]
 
+    return PaginationResponse[TrackSearchResult](
+        items=tracks, 
+        has_more=result["has_more"],
+        next_cursor=result["next_cursor"]
+    )
+
 
 @router.get(
     "/tracks/{track_id}/liked",
@@ -116,9 +120,9 @@ async def get_liked_tracks(
 async def is_track_liked(
     track_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
 ):
-    liked = await _svc(session).is_track_liked(
+    liked = await service.is_track_liked(
         user_id=current_user.id,
         track_id=track_id,
     )
@@ -135,10 +139,10 @@ async def is_track_liked(
 async def save_album(
     album_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
 ):
     try:
-        ok = await _svc(session).like_album(
+        ok = await service.like_album(
             user_id=current_user.id,
             album_id=album_id,
         )
@@ -158,10 +162,10 @@ async def save_album(
 async def unsave_album(
     album_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
 ):
     try:
-        ok = await _svc(session).unlike_album(
+        ok = await service.unlike_album(
             user_id=current_user.id,
             album_id=album_id,
         )
@@ -175,21 +179,21 @@ async def unsave_album(
 
 @router.get(
     "/albums/saved",
-    response_model=list[AlbumSearchResult],
+    response_model=PaginationResponse,
     summary="Get saved albums",
 )
 async def get_saved_albums(
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
     limit: int = 20,
     cursor: str | None = None,
 ):
-    result = await _svc(session).get_liked_albums(
+    result = await service.get_liked_albums(
         user_id=current_user.id,
         limit=limit,
         cursor=cursor,
     )
-    return [
+    albums = [
         AlbumSearchResult(
             id=a.id,
             album_name=a.album_name,
@@ -202,6 +206,12 @@ async def get_saved_albums(
         for a in [item["album"]]
     ]
 
+    return PaginationResponse[AlbumSearchResult](
+        items=albums,
+        has_more=result["has_more"],
+        next_cursor=result["next_cursor"]
+    )
+
 
 # Creator follows
 
@@ -213,10 +223,10 @@ async def get_saved_albums(
 async def follow_artist(
     creator_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
 ):
     try:
-        ok = await _svc(session).follow_creator(
+        ok = await service.follow_creator(
             user_id=current_user.id,
             creator_id=creator_id,
         )
@@ -236,10 +246,10 @@ async def follow_artist(
 async def unfollow_artist(
     creator_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
 ):
     try:
-        ok = await _svc(session).unfollow_creator(
+        ok = await service.unfollow_creator(
             user_id=current_user.id,
             creator_id=creator_id,
         )
@@ -253,21 +263,21 @@ async def unfollow_artist(
 
 @router.get(
     "/creators/followed",
-    response_model=list[CreatorSearchResult],
+    response_model=PaginationResponse,
     summary="Get followed creators",
 )
 async def get_followed_creators(
     current_user: CurrentUser,
-    session: SessionDep,
+    service: LikeServiceDep,
     limit: int = 20,
     cursor: str | None = None,
 ):
-    result = await _svc(session).get_followed_creators(
+    result = await service.get_followed_creators(
         user_id=current_user.id,
         limit=limit,
         cursor=cursor,
     )
-    return [
+    creators = [
         CreatorSearchResult(
             id=c.id,
             name=c.name,
@@ -279,3 +289,9 @@ async def get_followed_creators(
         for item in result["items"]
         for c in [item["creator"]]
     ]
+
+    return PaginationResponse[CreatorSearchResult](
+        items=creators,
+        has_more=result["has_more"],
+        next_cursor=["next_cursor"]
+    )

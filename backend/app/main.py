@@ -121,6 +121,16 @@ app = FastAPI(
     lifespan=combined_lifespan,
 )
 
+from scalar_fastapi import get_scalar_api_reference
+
+# Подключаем Scalar на адрес /docs-new
+@app.get("/docs-new", include_in_schema=False)
+async def scalar_html():
+    return get_scalar_api_reference(
+        openapi_url=app.openapi_url,  
+        title=app.title, 
+    )
+
 origins = [
     "http://localhost:6000", 
     "http://localhost:5173",

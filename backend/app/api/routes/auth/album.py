@@ -19,25 +19,11 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import AlbumServiceDep, SessionDep
 from app.models.albums import Album
 from app.models.tracks import Track
-from app.schemas.search import AlbumSearchResult, TrackSearchResult
+from app.schemas.search import AlbumSearchResult, PaginationResponse, TrackSearchResult
 from app.schemas.playlist import TrackSummary
+from app.schemas.search import AlbumSearchResult
 
 router = APIRouter(prefix="/albums", tags=["albums"])
-
-
-# Response schemas 
-
-class AlbumDetailResponse(BaseModel):
-    id: uuid.UUID
-    album_name: str
-    creator_name: str
-    year_release: int
-    total_tracks: int
-    play_count: int
-    tracks: list[TrackSummary]
-
-    class Config:
-        from_attributes = True
 
 
 # Routes 
@@ -114,69 +100,38 @@ async def get_new_releases(
 
 @router.get(
     "/{album_id}",
-    response_model=AlbumDetailResponse,
+    response_model=AlbumSearchResult,
     summary="Album detail with full track list",
 )
-async def get_album(album_id: uuid.UUID, session: SessionDep):
-    result = await session.execute(
-        select(Album)
-        .where(Album.id == album_id)
-        .options(selectinload(Album.tracks))
-    )
-    album = result.scalar_one_or_none()
-    if album is None:
-        raise HTTPException(status_code=404, detail="Album not found")
+async def get_album(album_id: uuid.UUID, service: AlbumServiceDep):
+    """
+    Return album metadata
+    """
+    album = await service.get_album_with_track(album_id=album_id)
 
-    tracks = [
-        TrackSummary(
-            id=t.id,
-            title=t.title,
-            creator=t.creator,
-            duration_sec=t.duration_sec,
-            genre=t.genre,
-            likes=t.likes,
-        )
-        for t in sorted(album.tracks, key=lambda t: t.title)
-    ]
-
-    return AlbumDetailResponse(
+    return AlbumSearchResult(
         id=album.id,
         album_name=album.album_name,
         creator_name=album.creator_name,
         year_release=album.year_release,
         total_tracks=album.total_tracks,
         play_count=album.play_count,
-        tracks=tracks,
     )
-
 
 @router.get(
     "/{album_id}/tracks",
-    response_model=list[TrackSearchResult],
+    response_model=PaginationResponse,
     summary="Album tracks",
 )
 async def get_album_tracks(
+    service: AlbumServiceDep,
     album_id: uuid.UUID,
-    session: SessionDep,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=200),
+    cursor: str | None = None
 ):
-    album_result = await session.execute(
-        select(Album).where(Album.id == album_id)
-    )
-    if album_result.scalar_one_or_none() is None:
-        raise HTTPException(status_code=404, detail="Album not found")
+    result = await service.get_album_tracks(album_id=album_id, limit=limit, cursor=cursor)
 
-    result = await session.execute(
-        select(Track)
-        .where(Track.album_id == album_id)
-        .order_by(Track.title)
-        .limit(limit)
-        .offset(offset)
-    )
-    tracks = result.scalars().all()
-
-    return [
+    tracks =  [
         TrackSearchResult(
             id=t.id,
             title=t.title,
@@ -187,5 +142,12 @@ async def get_album_tracks(
             all_time_plays=t.all_time_plays,
             likes=t.likes,
         )
-        for t in tracks
+        for item in result["items"]
+        for t in [item["track"]]
     ]
+
+    return PaginationResponse[TrackSearchResult](
+        items=tracks,
+        has_more=result["has_more"], 
+        next_cursor=result["next_cursor"]
+    )

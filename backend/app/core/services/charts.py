@@ -277,6 +277,7 @@ class ChartServiceAsync:
                         duration=track.duration_sec,
                         plays=current['plays'],
                         added_at=track.created_at,
+                        album_id=track.album_id,
                         album=track.album.album_name if track.album else None,
                         current_rank=current['rank'],
                         previous_rank=previous['rank'] if previous['plays'] > 0 else None,
@@ -304,6 +305,7 @@ class ChartServiceAsync:
                     duration=track.duration_sec, 
                     plays=track.all_time_plays,
                     added_at=track.created_at,
+                    album_id=track.album_id, 
                     album=track.album.album_name if track.album else None,
                     current_rank=rank, 
                 ))

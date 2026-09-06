@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import AlbumServiceDep, SessionDep
-from app.models.albums import Album, PopularAlbums
+from app.models.albums import Album
 from app.models.tracks import Track
 from app.schemas.search import AlbumSearchResult, TrackSearchResult
 from app.schemas.playlist import TrackSummary
@@ -69,32 +69,11 @@ async def get_albums_cover(service: AlbumServiceDep, album_id):
     ),
 )
 async def get_popular_albums(
-    session: SessionDep,
+    service: AlbumServiceDep,
     limit: int = Query(default=20, ge=1, le=100),
 ):
     # Try PopularAlbums table first (populated by Celery aggregation)
-    pop_result = await session.execute(
-        select(PopularAlbums)
-        .order_by(PopularAlbums.play_count.desc())
-        .limit(limit)
-    )
-    popular = pop_result.scalars().all()
-
-    if popular:
-        album_ids = [p.album_id for p in popular]
-        albums_result = await session.execute(
-            select(Album).where(Album.id.in_(album_ids))
-        )
-        album_map = {a.id: a for a in albums_result.scalars().all()}
-        albums = [album_map[p.album_id] for p in popular if p.album_id in album_map]
-    else:
-        # Fallback: order directly by play_count on Album
-        result = await session.execute(
-            select(Album)
-            .order_by(Album.play_count.desc())
-            .limit(limit)
-        )
-        albums = result.scalars().all()
+    albums = await service.get_popular_albums(limit=limit)
 
     return [
         AlbumSearchResult(
@@ -115,15 +94,10 @@ async def get_popular_albums(
     summary="Most recently released albums",
 )
 async def get_new_releases(
-    session: SessionDep,
+    service: AlbumServiceDep,
     limit: int = Query(default=20, ge=1, le=100),
 ):
-    result = await session.execute(
-        select(Album)
-        .order_by(Album.year_release.desc())
-        .limit(limit)
-    )
-    albums = result.scalars().all()
+    albums = await service.get_new_releases(limit=limit)
 
     return [
         AlbumSearchResult(

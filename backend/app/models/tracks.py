@@ -150,6 +150,7 @@ class TrendingTrack(BaseModel):
     duration: int
     plays: int 
     added_at: datetime | None = None
+    album_id: UUID | None = None
     album: str | None = None
     current_rank: int
     previous_rank: int | None = None

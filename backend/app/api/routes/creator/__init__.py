@@ -4,7 +4,7 @@ from .album import router as album_router
 from .profile import router as profile_router
 
 creator_routes = APIRouter(
-    prefix="/cretor", 
+    prefix="/creator", 
     tags=["creator"]
 )
 

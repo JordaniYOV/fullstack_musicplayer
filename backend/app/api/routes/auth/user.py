@@ -19,6 +19,7 @@ async def get_profile_me(
     return UserPublic(
         username=current_user.username,
         email=current_user.email,
+        role=current_user.role,
         id=current_user.id,
     )
 

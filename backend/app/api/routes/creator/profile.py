@@ -17,7 +17,7 @@ from app.schemas.token import Token
 
 router = APIRouter()
 
-@router.get("/login", status_code=status.HTTP_200_OK)
+@router.post("/login", status_code=status.HTTP_200_OK)
 async def creator_profile_login(
     response: Response,
     session: SessionDep,

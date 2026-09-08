@@ -71,7 +71,7 @@ async def refresh_access_token(response: Response, request: Request, session: Se
     if refresh_token not in stored_hashes:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
-    access_token = create_and_set_tokens(session=session, user=user, response=response)
+    access_token = await create_and_set_tokens(session=session, user=user, response=response)
    
     return Token(
         access_token=access_token,

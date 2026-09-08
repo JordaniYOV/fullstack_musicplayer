@@ -36,7 +36,7 @@ async def creator_profile_login(
             detail="Inccorernt email or password"
         )
     
-    access_token = create_and_set_tokens(session=session, user=current_user, response=response)
+    access_token = await create_and_set_tokens(session=session, user=current_user, response=response)
 
     return Token(
         access_token=access_token,

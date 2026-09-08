@@ -107,7 +107,7 @@ async def get_album(album_id: uuid.UUID, service: AlbumServiceDep):
     """
     Return album metadata
     """
-    album = await service.get_album_with_track(album_id=album_id)
+    album = await service.get_album_metadata(album_id=album_id)
 
     return AlbumSearchResult(
         id=album.id,

@@ -112,7 +112,7 @@ class AlbumService:
         )
 
         return {
-            "items": [{"track": item.track, "added_at": item.created_at} for item in page["items"]],
+            "items": [{"track": item, "added_at": item.created_at} for item in page["items"]],
             "next_cursor": page["next_cursor"],
             "has_more": page["has_more"]
         }

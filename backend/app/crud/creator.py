@@ -4,6 +4,7 @@ from sqlalchemy import select, update
 
 from app.models.creator import CreatorProfile
 from app.schemas.creator import CreatorProfileCreate, CreatorProfileUpdate
+from app.core.security import verify_password
 
 
 async def get_creator_by_id(session: AsyncSession, creator_id: int) -> CreatorProfile | None:
@@ -62,3 +63,12 @@ async def delete_creator_profile(session: AsyncSession, creator: CreatorProfile)
     """Delete creator profile"""
     await session.delete(creator)
     await session.flush()
+
+async def authenticate_creator_profile(*, session: AsyncSession, user_id: UUID, password: str):
+    """Authenticate creator profile using user_id and password"""
+    db_creator_profile = await get_creator_by_user_id(session=session, user_id=user_id)
+    if not db_creator_profile:
+        return None
+    if not verify_password(password, db_creator_profile.hashed_password):
+        return None
+    return db_creator_profile

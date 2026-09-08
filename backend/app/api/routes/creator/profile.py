@@ -1,6 +1,7 @@
-
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
 from fastapi.exceptions import HTTPException
+
+from app.api.utils import create_and_set_tokens
 
 from ...deps import SessionDep, CurrentUser, CreatorUser
 from app.schemas.creator import (
@@ -9,9 +10,38 @@ from app.schemas.creator import (
 )
 from app.core.services.creator_request import creator_request_service
 from app.core.services.creator import get_own_profile, update_own_profile, get_analytics
+from app.core.errors import ForbiddenError
+from app.crud.creator import authenticate_creator_profile
+from app.schemas.user import UserRole
+from app.schemas.token import Token
 
 router = APIRouter()
 
+@router.get("/login", status_code=status.HTTP_200_OK)
+async def creator_profile_login(
+    response: Response,
+    session: SessionDep,
+    current_user: CurrentUser,
+    password: str
+):
+   
+    if current_user.role != UserRole.CREATOR:
+        raise ForbiddenError(resource="creatorprofile", action="login")
+
+    creator_profile = authenticate_creator_profile(session=session, user_id=current_user.id, password=password)
+
+    if not creator_profile:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Inccorernt email or password"
+        )
+    
+    access_token = create_and_set_tokens(session=session, user=current_user, response=response)
+
+    return Token(
+        access_token=access_token,
+        token_type="bearer"
+    )
 
 @router.post("/request", status_code=status.HTTP_202_ACCEPTED)
 async def request_creator_profile(
@@ -81,3 +111,4 @@ async def read_analytics(
 ):
     """Get creator analytics"""
     return await get_analytics(current_user=current_user)
+

@@ -51,3 +51,4 @@ anyio[trio]==4.4.0
 # ── Dev tools 
 black==24.4.2
 ruff==0.5.0
+scalar-fastapi==1.9.0

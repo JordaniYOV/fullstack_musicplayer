@@ -124,42 +124,5 @@ async def stream_track(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-        
-
-# @router.get('/track/trand/')
-# async def get_trand_tracks(period: str, limit: int): 
-#     """
-#     Get popular tracks
-#     """
-
-#     redis = await redis_client.get_client()
-#     manager = TrackRedisManager(redis)
-
-#     answer = await manager.get_popular_track(period=period, limit=limit)
-
-#     return answer
-
-
-@router.patch('/track/add_plays/')
-async def add_plays(session: SessionDep, plays: int, track_id: uuid.UUID, period: str): 
-    """
-    Increase plays on chosen period of time by given plays
-    """
-
-    statement = select(Track).where(Track.id == track_id)
-    track_obj = await session.execute(statement)
-    track = track_obj.scalar_one_or_none()
-
-    if period == "day": 
-        track.daily_plays += plays
-    elif period == "week": 
-        track.weekly_plays += plays
-    elif period == "month": 
-        track.monthly_plays += plays
-    else:
-        return Exception("Wrong or empty period")
-    
-    session.add(track)
-    await session.commit()
 
 

@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Security, UploadFile
+from fastapi import APIRouter, HTTPException, Response, Security, UploadFile
 
 from app.core.security import verify_password, get_password_hash
 from app.schemas.user import UpdatePassword, UploadAvatar, UserPublic, UserUpdateMe
@@ -76,6 +76,19 @@ async def upload_avatar(session: SessionDep, current_user: CurrentUser, avatar: 
     
     await user.upload_user_avatar(session, current_user, avatar_data)
     return Message(message="Avatar have been updated")
+
+@router.get("/me/avatar")
+async def get_my_avatar(current_user: CurrentUser):
+    """
+    Get current user avatar image
+    """
+    if current_user.avatar is None:
+        raise HTTPException(status_code=404, detail="Avatar not found")
+    return Response(
+        content=current_user.avatar,
+        media_type=current_user.avatar_type or "image/png",
+        headers={"Cache-Control": "no-store"},
+    )
 
 @router.delete("/me/delete")
 async def delete_me(

@@ -1,6 +1,7 @@
 import uuid
 
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
+from fastapi import File
 
 from ..models.users import UserRole
 
@@ -64,3 +65,25 @@ class AdminProfileRead(BaseModel):
 class UserWithProfile(UserRead):
     artist_profile: CreatorProfileRead | None
     admin_profile: AdminProfileRead | None
+
+
+allowed_types = ("image/png", "image/jpeg")
+max_size = 5 * 1024 * 1024
+
+class UploadAvatar(BaseModel):
+    avatar: bytes
+    avatar_type: str
+
+    @field_validator("avatar_type")
+    @classmethod
+    def check_type(cls, t: str):
+        if t not in allowed_types:
+            raise ValueError("Not allowed type")
+        return t
+    
+    @field_validator("avatar")
+    @classmethod
+    def check_size(cls, a: bytes):
+        if len(a) > max_size:
+            raise ValueError("Too big file")
+        return a

@@ -3,7 +3,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Security, UploadFile
 
 from app.core.security import verify_password, get_password_hash
-from app.schemas.user import UpdatePassword, UserPublic, UserUpdateMe
+from app.schemas.user import UpdatePassword, UploadAvatar, UserPublic, UserUpdateMe
 from app.schemas.token import Message
 from app.api.deps import CurrentUser, SessionDep
 from app.crud import user
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/user", tags=["users"])
 #Profile.
 @router.get("/me/profile", response_model=UserPublic)
 async def get_profile_me(
-    session: SessionDep, current_user: CurrentUser
+    current_user: CurrentUser
 ):
     return UserPublic(
         username=current_user.username,
@@ -64,18 +64,17 @@ async def update_info(
     return current_user
 
 @router.put("/me/avatar", response_model=Message)
-async def update_avatar(session: SessionDep, current_user: CurrentUser, avatar: UploadFile): 
+async def upload_avatar(session: SessionDep, current_user: CurrentUser, avatar: UploadFile): 
     """
-    Update own avatar
+    Upload avatar
     """
-
-    if avatar: 
-        content = await avatar.read()
-        current_user.avatar = content
-
-    session.add(current_user)
-    await session.commit()
+    content = await avatar.read()
+    avatar_data = UploadAvatar(
+        avatar=content,
+        avatar_type=avatar.content_type,
+    )
     
+    await user.upload_user_avatar(session, current_user, avatar_data)
     return Message(message="Avatar have been updated")
 
 @router.delete("/me/delete")

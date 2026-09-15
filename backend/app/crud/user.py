@@ -2,13 +2,13 @@ from typing import Any
 
 from uuid import UUID
 from sqlmodel import select
-from sqlalchemy.orm import selectinload
+
 from sqlalchemy.ext.asyncio.session import AsyncSession
 
 from app.core.security import get_password_hash, verify_password
 
-from app.models.users import User, UserRole
-from app.schemas.user import UserCreate, UserUpdate
+from app.models.users import User
+from app.schemas.user import UploadAvatar, UserCreate, UserUpdate
 
 async def create_user(*, session: AsyncSession, user_create: UserCreate) -> User:
     user_dict = user_create.model_dump(exclude_none=True)
@@ -59,6 +59,12 @@ async def authenticate(*, session: AsyncSession, email: str, password: str) -> U
         return None
     return db_user
 
+async def upload_user_avatar(session: AsyncSession, user: User, avatar_data: UploadAvatar):
+    user.avatar = avatar_data.avatar
+    user.avatar_type = avatar_data.avatar_type
+
+    await session.commit()
+    await session.refresh(user)   
 
 
 

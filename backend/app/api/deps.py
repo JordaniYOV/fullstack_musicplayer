@@ -93,7 +93,6 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
     #         detail=f"Not enough permissions. Required: {required_scopes}"
     #     )
     
-
     statement = (
         select(User)
         .where(User.id == user_id)

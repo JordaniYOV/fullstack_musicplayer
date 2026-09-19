@@ -156,7 +156,7 @@ class PlayEventService:
             completed=payload.completed,
         )
         self.session.add(event)
-        await self.session.flush()  # to get the event.id populated
+        await self.session.flush() 
         return event
     
     async def increment_counters(self, track_id: uuid.UUID) -> None:

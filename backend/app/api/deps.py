@@ -179,6 +179,15 @@ async def get_like_service(
 
     return LikeService(session=session)
 
+async def get_play_eventservice(
+        session:  SessionDep, 
+        redis: RedisDep,
+):
+    """
+    Inject PlayEvent service with session dep
+    """
+    return PlayEventService(session=session, redis=redis)
+
 LikeServiceDep = Annotated[LikeService, Depends(get_like_service)]
 AlbumServiceDep = Annotated[AlbumService, Depends(get_album_service)]
 PlayEventServiceDep = Annotated[PlayEventService, Depends(get_play_event_service)]

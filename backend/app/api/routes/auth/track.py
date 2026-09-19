@@ -124,5 +124,5 @@ async def stream_track(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-
-
+@router.put("/playevent")
+async def proccess_play_events(service: PlayEventServiceDep)

@@ -1,5 +1,5 @@
 from typing import Optional
-from datetime import date, timedelta, datetime
+from datetime import date, timedelta, datetime, timezone
 
 from sqlmodel import Session
 from sqlalchemy import delete, select, func, and_, desc
@@ -270,7 +270,9 @@ class AggregationService:
         Cleanup old playevents
         """
 
-        cutoff_date = datetime.now() - timedelta(days=days)
+        # Play events are stored as naive UTC. Match the ingestion replay
+        # window so a local timezone cannot remove idempotency keys early.
+        cutoff_date = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
 
         logger.info(
             "events_cleanup_started",

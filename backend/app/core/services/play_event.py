@@ -1,238 +1,295 @@
-from datetime import datetime
-from typing import Any, Optional
+"""Kafka-first ingestion service for client play events."""
+
+from datetime import datetime, timedelta, timezone
+from typing import Any
 import uuid
-from sqlalchemy import update
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from redis import asyncio as aioredis
-from sqlmodel import select
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.kafka.producer import KafkaRecord
+from app.core.kafka.schemas import MAX_PLAY_EVENT_AGE, PlayEventMessage, validate_play_event_timestamp
+from app.core.kafka.topics import PLAY_EVENTS_RETENTION, TOPIC_PLAY_EVENTS
+from app.core.services.play_event_store import PermanentPlayEventError, PlayEventStore
+from app.core.services.play_event_recount import maybe_trigger_recount
 from app.logging_config import get_logger
-from app.schemas.play import PlayRequest, PlayResponse
 from app.models.tracks import PlayEvent, Track
+from app.schemas.play import (
+    PlayBatchRequest,
+    PlayBatchResponse,
+    PlayEventInput,
+    PlayEventResult,
+    PlayRequest,
+    PlayResponse,
+)
 
 
-logger = get_logger("app.service.play_event", service="PlayEventService", engine="psycopg3")
+logger = get_logger("app.service.play_event", service="PlayEventService")
+# Kept only as an import-compatible constant for older callers. Redis-based
+# user/track deduplication has intentionally been removed; event_id is now the
+# durable idempotency key.
+DEDUP_WINDOW_SECONDS = 30
+# Leave the full broker retention plus a processing margin before raw-event
+# cleanup removes the durable idempotency key. Older valid events bypass Kafka.
+MAX_QUEUED_EVENT_AGE = MAX_PLAY_EVENT_AGE - PLAY_EVENTS_RETENTION - timedelta(days=1)
 
-DEDUP_WINDOW_SECONDS: int = 30
 
-RECOUNT_THRESHOLD: int = 50
+class PlayEventValidationUnavailableError(RuntimeError):
+    """Track validation could not reach durable storage before publication."""
+
+
+class PlayEventUnavailableError(RuntimeError):
+    """An event could neither be broker-acknowledged nor persisted locally."""
+
+
+class PlayEventNotFoundError(ValueError):
+    """The requested track does not exist."""
+
 
 class PlayEventService:
+    """Validate and dispatch play events, falling back to durable storage.
+
+    The Kafka consumer owns normal persistence.  Synchronous persistence is a
+    serial fallback only, because an ``AsyncSession`` cannot be shared across
+    concurrent writes.
+    """
+
     def __init__(
-            self,
-            session: AsyncSession, 
-            redis: aioredis.Redis,
-            kafka_producer: Optional[Any] = None,
+        self,
+        session: AsyncSession,
+        redis: aioredis.Redis | None = None,
+        kafka_producer: Any | None = None,
     ) -> None:
         self.session = session
         self.redis = redis
         self.kafka_producer = kafka_producer
         self.logger = logger.bind(instance_id=id(self))
 
-    async def record(
-            self,
-            user_id: uuid.UUID,
-            payload: PlayRequest,
-    ) -> PlayResponse:
-        """
-        Main entry point called by route
-        Always return a PlayResponse
-        """
-        track = await self.get_track(payload.track_id)
+    async def record_batch(
+        self,
+        user_id: uuid.UUID,
+        payload: PlayBatchRequest,
+    ) -> PlayBatchResponse:
+        """Accept a batch and return one disposition per input, in order."""
+        messages: list[PlayEventMessage | None] = []
+        results: list[PlayEventResult | None] = []
 
-        if track is None:
-            self.logger.warning(
-                "play_event_track_not_found", 
-                extra={"user_id": str(user_id), "track_id": str(payload.track_id)}, 
-            )
-            raise ValueError(f"Track {payload.track_id} not found")
-        
-        if await self.is_duplicate(user_id, payload.track_id):
-            self.logger.info(
-                "play_event_deduplicated", 
-                extra={"user_id": str(user_id), "track_id": str(payload.track_id)}, 
-            )
-            return PlayResponse(
-                event_id=uuid.uuid4(),
-                track_id=payload.track_id,
-                recorded_at=datetime.now(),
-                deduplicated=True,
-                message="Duplicate play event - not recorded again."
-            )
-        
-        try:
-            event = await self.persist_event(user_id, payload)
+        for event in payload.events:
+            try:
+                # Enforce the replay boundary before an event can enter Kafka.
+                played_at = validate_play_event_timestamp(event.played_at)
+                messages.append(
+                    PlayEventMessage(
+                        event_id=event.event_id,
+                        track_id=event.track_id,
+                        user_id=user_id,
+                        duration_listened=event.duration_listened,
+                        completed=event.completed,
+                        played_at=played_at,
+                    )
+                )
+                results.append(None)
+            except ValueError as exc:
+                messages.append(None)
+                results.append(self._result(event, "rejected", str(exc)))
 
-            await self.increment_counters(payload.track_id)
-
-            await self.maybe_publish(user_id, payload, event)
-
-            await self.maybe_trigger_recount(payload.track_id)
-
-            self.logger.info(
-                "play_event_recorded", 
-                extra={
-                    "event_id": str(event.id),
-                    "user_id": str(user_id), 
-                    "track_id": str(payload.track_id), 
-                    "duration_listened": payload.duration_listened,
-                    "completed": payload.completed,
-                }
+        valid_indexes = [index for index, message in enumerate(messages) if message is not None]
+        if valid_indexes:
+            existing_track_ids = await self._existing_track_ids(
+                [messages[index].track_id for index in valid_indexes if messages[index] is not None]
             )
+            for index in valid_indexes:
+                message = messages[index]
+                assert message is not None
+                if message.track_id not in existing_track_ids:
+                    results[index] = self._result(
+                        payload.events[index], "rejected", "Track not found"
+                    )
 
-            return PlayResponse(
-                event_id=event.id,
-                track_id=event.track_id,
-                recorded_at=event.played_at,
-                deduplicated=False,
-                message="Play event recorded"
-            )
-        except Exception as e:
-            self.logger.error(
-                "play_event_recording_failed", 
-                extra={
-                    "user_id": str(user_id), 
-                    "track_id": str(payload.track_id), 
-                    "error_type": type(e).__name__,
-                    "error_message": str(e),
-                },
-                exc_info=True
-            )
-            raise
+        candidates = [
+            index
+            for index, message in enumerate(messages)
+            if message is not None and results[index] is None
+        ]
+        if candidates:
+            await self._publish_or_persist(candidates, messages, payload.events, results)
+
+        return PlayBatchResponse(results=[result for result in results if result is not None])
+
+    async def record(self, user_id: uuid.UUID, payload: PlayRequest) -> PlayResponse:
+        """Compatibility entry point for the legacy single-event endpoint."""
+        batch = PlayBatchRequest(
+            events=[
+                PlayEventInput(
+                    event_id=payload.event_id,
+                    track_id=payload.track_id,
+                    duration_listened=payload.duration_listened,
+                    completed=payload.completed,
+                    played_at=payload.played_at,
+                )
+            ]
+        )
+        result = (await self.record_batch(user_id, batch)).results[0]
+
+        if result.status == "failed":
+            raise PlayEventUnavailableError(result.error or "Play event could not be recorded")
+        if result.status == "rejected":
+            if result.error == "Track not found":
+                raise PlayEventNotFoundError(result.error)
+            raise ValueError(result.error or "Play event was rejected")
+
+        messages = {
+            "queued": "Play event queued for processing",
+            "persisted": "Play event persisted",
+            "duplicate": "Play event was already recorded",
+        }
+        return PlayResponse(
+            event_id=result.event_id,
+            track_id=result.track_id,
+            recorded_at=payload.played_at,
+            deduplicated=result.status == "duplicate",
+            status=result.status,
+            message=messages[result.status],
+        )
 
     async def get_user_history(
-            self, 
-            user_id: uuid.UUID, 
-            limit: int = 20, 
-            offset: int = 0
+        self,
+        user_id: uuid.UUID,
+        limit: int = 20,
+        offset: int = 0,
     ) -> list[PlayEvent]:
-        """
-        Return a pagination list of PlayEvents for a user, most recent first
-        """
-
-        query = (
+        result = await self.session.execute(
             select(PlayEvent)
             .where(PlayEvent.user_id == user_id)
             .order_by(PlayEvent.played_at.desc())
             .limit(limit)
             .offset(offset)
         )
-
-        result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    # private helpers
+    # Backwards-compatible spelling used by an older route.
+    get_user_play_history = get_user_history
 
-    async def get_track(self, track_id: uuid.UUID) -> Optional[Any]:
-        result = await self.session.execute(select(Track).where(Track.id == track_id))
+    async def increment_counters(self, track_id: uuid.UUID, played_at: datetime | None = None) -> None:
+        """Delegate counter changes without committing an independent transaction."""
+        await PlayEventStore(self.session).increment_counters(
+            track_id,
+            played_at or datetime.now(timezone.utc),
+        )
 
-        return result.scalar_one_or_none()
-    
-    async def is_duplicate(self, user_id: uuid.UUID, track_id: uuid.UUID) -> bool:
-        """
-        Check Redis for a short-lived dedup key.
-        key format: "dedup:play:{user_id}:{track_id}"
-        TTL = DEDUP_WINDOW_SECONDS
-        Uses SET with NX and expiration to ensure atomicity
-        """
+    async def maybe_trigger_recount(self, track_id: uuid.UUID, played_at: datetime) -> None:
+        """Use the same best-effort post-commit hook as the Kafka handler."""
+        await maybe_trigger_recount(self.redis, track_id, played_at)
 
-        key = f"dedup:play:{user_id}:{track_id}"
+    async def _existing_track_ids(self, track_ids: list[uuid.UUID]) -> set[uuid.UUID]:
         try:
-            was_set = await self.redis.set(key, 1, ex=DEDUP_WINDOW_SECONDS, nx=True)
-            self.logger.info(f"DEBUG: is_duplicate returned {was_set}") 
-            return was_set is None
-        except Exception as e:
-            self.logger.warning(
-                "dedup_redis_error",
-                extra={"error": str(e)}
-            )
-            return False
-    
-    async def persist_event(self, user_id: uuid.UUID, payload: PlayRequest) -> PlayEvent:
-        event = PlayEvent(
-            track_id=payload.track_id,
-            user_id=user_id,
-            duration_listened=payload.duration_listened,
-            completed=payload.completed,
-        )
-        self.session.add(event)
-        await self.session.flush() 
-        return event
-    
-    async def increment_counters(self, track_id: uuid.UUID) -> None:
-        """ 
-        Increment all four play counter in a single UPDATE query
+            result = await self.session.execute(select(Track.id).where(Track.id.in_(track_ids)))
+            track_ids_found = set(result.scalars().all())
+            # Authentication and catalog validation only read in this request.
+            # Release their transaction/connection before waiting for Kafka;
+            # fallback opens a fresh owned transaction for each event.
+            await self.session.rollback()
+        except Exception as exc:
+            self.logger.error("play_event_track_validation_failed", exc_info=True)
+            raise PlayEventValidationUnavailableError("Track validation is temporarily unavailable") from exc
+        return track_ids_found
+
+    async def publish_to_kafka(
+        self,
+        messages: list[PlayEventMessage],
+    ) -> list[bool] | None:
+        """Publish a validated batch and return ordered broker acknowledgements.
+
+        ``None`` means the outcome is uncertain or unusable, so callers must
+        synchronously persist every supplied message through the idempotent
+        store.  A ``False`` value is a known non-acknowledgement for that one
+        message and only that message needs the fallback.
         """
-        stmt = (
-            update(Track)
-            .where(Track.id == track_id)
-            .values(
-                daily_plays=Track.daily_plays + 1,
-                weekly_plays=Track.weekly_plays + 1,
-                monthly_plays=Track.monthly_plays + 1,
-                all_time_plays=Track.all_time_plays + 1,
-            )
-        )
-
-        await self.session.execute(stmt)
-        await self.session.commit()
-
-    async def maybe_publish(self, user_id: uuid.UUID, payload: PlayRequest, event: PlayEvent) -> None:
-        """Puplish play event to Kafka for async processing (e.g. updating charts)"""
         if self.kafka_producer is None:
-            return
- 
-        import json
-        message = {
-            "event_id": str(event.id),
-            "track_id": str(payload.track_id),
-            "user_id": str(user_id),
-            "duration_listened": payload.duration_listened,
-            "completed": payload.completed,
-            "played_at": event.played_at.isoformat(),
-        }
+            return None
+
+        records = [
+            KafkaRecord(value=message.to_bytes(), key=str(message.track_id).encode())
+            for message in messages
+        ]
         try:
-            await self.kafka_producer.send(
-                topic="play-events",
-                value=json.dumps(message).encode(),
-                key=str(payload.track_id).encode(),
+            acknowledgements = await self.kafka_producer.send_many(
+                TOPIC_PLAY_EVENTS, records, max_concurrency=8
             )
         except Exception as exc:
-            logger.error(
-                "kafka_publish_failed",
-                extra={"error": str(exc), "track_id": str(payload.track_id)},
-                exc_info=True
-            )
-    async def maybe_trigger_recount(self, track_id: uuid.UUID) -> None:
-        """
-        Count today's play events for this track
-        If we have crossed RECOUNT_THRESHOLD, fire a Celery task that re-runs the daily aggregation so the chart reflects spike.
-        """
-        today = datetime.today().isoformat()
-        counter_key = f"play_counter:{track_id}:{today}"
-
-        try:
-            count = await self.redis.incr(counter_key)
-            if count == 1:
-                await self.redis.expire(counter_key, 90_000) 
-            
-            if count % RECOUNT_THRESHOLD == 0:
-                # Fire Celery task to recount daily chart for this track
-                from app.tasks.update_popular_tracks import aggregate_daily_task
-
-                aggregate_daily_task.apply_async(
-                    kwargs={"target_date_str": today},
-                    queue="aggregation",
-                    countdown=5,  
-                )
-
-                self.logger.info(
-                    "recount_triggered",
-                    extra={"track_id": str(track_id), "count": count, "treshold": RECOUNT_THRESHOLD}
-                )
-        except Exception as e:
+            # An exception can leave an unknown subset accepted by Kafka.
+            # Idempotent local persistence makes replaying every item safe.
             self.logger.warning(
-                "recount_trigger_failed",
-                extra={"track_id": str(track_id), "error": str(e)},
-                exc_info=True
+                "play_event_batch_publish_failed", extra={"error": str(exc)}, exc_info=True
             )
+            return None
+
+        if (
+            not isinstance(acknowledgements, list)
+            or len(acknowledgements) != len(messages)
+            or any(type(acknowledged) is not bool for acknowledged in acknowledgements)
+        ):
+            self.logger.error("play_event_batch_publish_invalid_result")
+            return None
+        return acknowledgements
+
+    async def _publish_or_persist(
+        self,
+        candidates: list[int],
+        messages: list[PlayEventMessage | None],
+        events: list[PlayEventInput],
+        results: list[PlayEventResult | None],
+    ) -> None:
+        queue_cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - MAX_QUEUED_EVENT_AGE
+        queued_indexes = [
+            index for index in candidates
+            if messages[index] is not None and messages[index].played_at >= queue_cutoff
+        ]
+        candidate_messages = [messages[index] for index in queued_indexes]
+        acknowledgements = (
+            await self.publish_to_kafka(candidate_messages) if candidate_messages else []
+        )
+
+        fallback_indexes = candidates
+        if acknowledgements is not None:
+            acknowledged_indexes = set()
+            for index, acknowledged in zip(queued_indexes, acknowledgements, strict=True):
+                if acknowledged:
+                    results[index] = self._result(events[index], "queued")
+                    acknowledged_indexes.add(index)
+            fallback_indexes = [index for index in candidates if index not in acknowledged_indexes]
+
+        for index in fallback_indexes:
+            message = messages[index]
+            assert message is not None
+            try:
+                inserted = await PlayEventStore(self.session).persist_once(message)
+                status = "persisted" if inserted else "duplicate"
+                results[index] = self._result(events[index], status)
+                if inserted:
+                    await self.maybe_trigger_recount(message.track_id, message.played_at)
+            except PermanentPlayEventError as exc:
+                results[index] = self._result(events[index], "rejected", str(exc))
+            except Exception as exc:
+                self.logger.error(
+                    "play_event_fallback_persist_failed",
+                    extra={"event_id": str(message.event_id), "error": str(exc)},
+                    exc_info=True,
+                )
+                results[index] = self._result(
+                    events[index], "failed", "Play event storage is temporarily unavailable"
+                )
+
+    @staticmethod
+    def _result(
+        event: PlayEventInput,
+        status: str,
+        error: str | None = None,
+    ) -> PlayEventResult:
+        return PlayEventResult(
+            event_id=event.event_id,
+            track_id=event.track_id,
+            status=status,
+            error=error,
+        )

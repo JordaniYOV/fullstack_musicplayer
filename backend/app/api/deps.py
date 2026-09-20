@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy import select
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import SecurityScopes
 
 from app.core.db import async_engine
@@ -152,6 +152,7 @@ CreatorUser = Annotated[User, Depends(require_creator)]
 VerifiedCreatorUser = Annotated[User, Depends(require_verified_creator)]
 
 async def get_play_event_service(
+        request: Request,
         session: SessionDep,
         redis: RedisDep, 
 ) -> PlayEventService:
@@ -159,7 +160,11 @@ async def get_play_event_service(
     Inject PlayEventService with its dependencies
     """
 
-    return PlayEventService(session=session, redis=redis, kafka_producer=None)
+    return PlayEventService(
+        session=session,
+        redis=redis,
+        kafka_producer=getattr(request.app.state, "kafka_producer", None),
+    )
 
 async def get_album_service(
         session: SessionDep,
@@ -178,15 +183,6 @@ async def get_like_service(
     """
 
     return LikeService(session=session)
-
-async def get_play_eventservice(
-        session:  SessionDep, 
-        redis: RedisDep,
-):
-    """
-    Inject PlayEvent service with session dep
-    """
-    return PlayEventService(session=session, redis=redis)
 
 LikeServiceDep = Annotated[LikeService, Depends(get_like_service)]
 AlbumServiceDep = Annotated[AlbumService, Depends(get_album_service)]

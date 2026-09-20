@@ -132,10 +132,8 @@ async def test_send_fails_after_max_retries(producer):
     producer._producer.send_and_wait = AsyncMock(
         side_effect=KafkaConnectionError("down")
     )
-    # Patch DLQ send so we don't need a real producer for it
-    with patch.object(producer, "send_to_dlq", new_callable=AsyncMock):
-        with patch("asyncio.sleep", new_callable=AsyncMock):
-            result = await producer.send("play-events", b"x")
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        result = await producer.send("play-events", b"x")
 
     assert result is False
     assert producer._consecutive_failures == 1
@@ -146,8 +144,7 @@ async def test_send_no_retry_on_non_retriable_error(producer):
     producer._producer.send_and_wait = AsyncMock(
         side_effect=ValueError("bad serialisation")
     )
-    with patch.object(producer, "send_to_dlq", new_callable=AsyncMock):
-        result = await producer.send("play-events", b"x")
+    result = await producer.send("play-events", b"x")
 
     # Should have only tried once
     assert producer._producer.send_and_wait.await_count == 1
@@ -161,10 +158,9 @@ async def test_circuit_opens_after_threshold(producer):
     producer._producer.send_and_wait = AsyncMock(
         side_effect=KafkaConnectionError("down")
     )
-    with patch.object(producer, "send_to_dlq", new_callable=AsyncMock):
-        with patch("asyncio.sleep", new_callable=AsyncMock):
-            for _ in range(CIRCUIT_OPEN_THRESHOLD):
-                await producer.send("play-events", b"x")
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        for _ in range(CIRCUIT_OPEN_THRESHOLD):
+            await producer.send("play-events", b"x")
 
     assert producer.is_circuit_open() is True
 
@@ -193,44 +189,17 @@ async def test_circuit_resets_after_timeout(producer):
     assert producer._circuit_opened_at is None
 
 
-# DLQ forwarding 
-async def test_dlq_forwarded_on_all_retries_exhausted(producer):
-    """After all retries fail, _send_to_dlq is called."""
+# Primary delivery failure is not a permanent event failure. The service uses
+# the False result to perform the idempotent PostgreSQL fallback; only the
+# consumer sends a permanently invalid record to a DLQ.
+async def test_primary_failure_is_not_classified_as_a_dlq_record(producer):
+    """A broker outage returns an unconfirmed result without a source DLQ send."""
     producer._producer.send_and_wait = AsyncMock(
         side_effect=KafkaConnectionError("down")
     )
-    with patch.object(producer, "send_to_dlq", new_callable=AsyncMock) as mock_dlq:
-        with patch("asyncio.sleep", new_callable=AsyncMock):
-            await producer.send("play-events", b"payload", key=b"k")
-
-    mock_dlq.assert_awaited_once()
-    call_kwargs = mock_dlq.await_args.kwargs
-    assert call_kwargs["topic"] == "play-events"
-    assert call_kwargs["value"] == b"payload"
-    assert call_kwargs["key"] == b"k"
-
-
-async def test_dlq_sends_to_correct_topic(producer):
-    """_send_to_dlq sends to play-events.dlq for play-events failures."""
-    from app.core.kafka.topics import TOPIC_PLAY_EVENTS_DLQ
-
-    producer._producer.send_and_wait = AsyncMock(return_value=_make_record_metadata())
-    error = RuntimeError("handler failed")
-
-    await producer.send_to_dlq("play-events", b"payload", b"key", error)
-
-    producer._producer.send_and_wait.assert_awaited_once()
-    call_args = producer._producer.send_and_wait.await_args
-    assert call_args.args[0] == TOPIC_PLAY_EVENTS_DLQ
-
-
-async def test_dlq_no_crash_when_dlq_send_fails(producer):
-    """If even the DLQ send fails, we log and do not raise."""
-    producer._producer.send_and_wait = AsyncMock(
-        side_effect=KafkaConnectionError("totally down")
-    )
-    # Should not raise
-    await producer.send_to_dlq("play-events", b"x", None, RuntimeError("orig"))
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        assert await producer.send("play-events", b"payload", key=b"k") is False
+    assert producer._producer.send_and_wait.await_count == MAX_RETRIES
 
 
 # is_healthy 

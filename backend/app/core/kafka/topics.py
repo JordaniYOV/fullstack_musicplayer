@@ -1,4 +1,5 @@
 import asyncio
+from datetime import timedelta
 
 from typing import Optional
 from aiokafka.admin import AIOKafkaAdminClient, NewTopic
@@ -9,6 +10,7 @@ from app.core.config import settings
 from app.logging_config import get_logger
 
 TOPIC_PLAY_EVENTS = "play-events"
+PLAY_EVENTS_RETENTION = timedelta(days=7)
 TOPIC_PLAY_EVENTS_DLQ = "play-events.dlq"
 
 TOPIC_USER_LIKES = "user-likes"
@@ -42,7 +44,7 @@ TOPIC_SPECS: list[TopicSpec] = [
         name=TOPIC_PLAY_EVENTS,
         partitions=6, 
         config={
-            "retention.ms": str(7 * 24 * 3600 * 1000), # 7 days
+            "retention.ms": str(int(PLAY_EVENTS_RETENTION.total_seconds() * 1000)),
             "cleanup.policy": "delete",
         }
     ), 

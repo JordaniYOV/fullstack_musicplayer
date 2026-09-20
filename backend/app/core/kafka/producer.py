@@ -1,14 +1,13 @@
-import __future__
 import asyncio
-import json
 import time
+from dataclasses import dataclass
+from typing import Sequence
 
 from aiokafka import AIOKafkaProducer
 from aiokafka.errors import KafkaConnectionError, KafkaTimeoutError
 
 from app.core.config import settings
 from app.logging_config import get_logger
-from app.core.kafka.topics import TOPIC_PLAY_EVENTS_DLQ, TOPIC_USER_LIKES_DLQ
 
 logger = get_logger("app.core.kafka.producer", service="KafkaProducerService")
 
@@ -16,11 +15,18 @@ MAX_RETRIES: int = 3
 BASE_RETRY_DELAY: float = 0.2
 CIRCUIT_OPEN_THRESHOLD: int = 10
 CIRCUIT_RESET_SECONDS: float = 30.0
+SEND_ATTEMPT_TIMEOUT_SECONDS: float = 12.0
+SEND_RECORD_DEADLINE_SECONDS: float = 10.0
+PRODUCER_START_TIMEOUT_SECONDS: float = 5.0
+PRODUCER_RESTART_COOLDOWN_SECONDS: float = 5.0
+PRODUCER_STOP_TIMEOUT_SECONDS: float = 10.0
+PRODUCER_CLEANUP_TIMEOUT_SECONDS: float = 2.0
 
-_DLQ_MAP: dict[str, str] =  {
-    "play-events": TOPIC_PLAY_EVENTS_DLQ,
-    "user-likes": TOPIC_USER_LIKES_DLQ,
-}
+@dataclass(frozen=True, slots=True)
+class KafkaRecord:
+    value: bytes
+    key: bytes | None = None
+    headers: list[tuple[str, bytes]] | None = None
 
 class KafkaProducerService:
     """
@@ -45,10 +51,22 @@ class KafkaProducerService:
 
         self._consecutive_failures: int = 0
         self._circuit_opened_at: float | None = None
+        self._start_lock = asyncio.Lock()
+        self._next_start_attempt_at: float = 0.0
+        self._stopping = False
 
     async def start(self) -> None:
+        async with self._start_lock:
+            self._stopping = False
+            await self._start_locked()
+
+    async def _start_locked(self) -> bool:
+        if self._producer is not None:
+            return True
+
+        candidate: AIOKafkaProducer | None = None
         try:
-            self._producer = AIOKafkaProducer(
+            candidate = AIOKafkaProducer(
                 bootstrap_servers=self._servers,
                 acks="all",
                 enable_idempotence=True,
@@ -59,27 +77,84 @@ class KafkaProducerService:
                 value_serializer=None,
                 key_serializer=None,
             )
-            await self._producer.start()
-            logger.info("Kafka producer started", extra={"bootstrap_servers": self._servers})
-        
-        except Exception as e:
-            logger.error("Failed to start Kafka producer", exc_info=True, extrs={"error": str(e)})
-            self._producer = None
-    
-    async def stop(self) -> None:
-        """Flush pending messages and close the producer."""
-        if self._producer is None:
-            return
-        try:
-            await self._producer.stop()
-            logger.info("kafka_producer_stopped")
+            await asyncio.wait_for(
+                candidate.start(),
+                timeout=PRODUCER_START_TIMEOUT_SECONDS,
+            )
+            self._producer = candidate
+            self._next_start_attempt_at = 0.0
+            logger.info(
+                "kafka_producer_started",
+                extra={"bootstrap_servers": self._servers},
+            )
+            return True
+        except asyncio.CancelledError:
+            if candidate is not None:
+                await self._close_candidate(candidate)
+            raise
         except Exception as exc:
-            logger.warning(
-                "kafka_producer_stop_error",
+            self._producer = None
+            self._next_start_attempt_at = (
+                time.monotonic() + PRODUCER_RESTART_COOLDOWN_SECONDS
+            )
+            logger.error(
+                "kafka_producer_start_failed",
+                exc_info=True,
                 extra={"error": str(exc)},
             )
-        finally:
+            if candidate is not None:
+                await self._close_candidate(candidate)
+            return False
+
+    async def _ensure_started(self) -> bool:
+        if self._producer is not None:
+            return True
+        if self._stopping or time.monotonic() < self._next_start_attempt_at:
+            return False
+
+        async with self._start_lock:
+            if self._producer is not None:
+                return True
+            if self._stopping or time.monotonic() < self._next_start_attempt_at:
+                return False
+            return await self._start_locked()
+
+    @staticmethod
+    async def _close_candidate(candidate: AIOKafkaProducer) -> None:
+        try:
+            await asyncio.wait_for(
+                candidate.stop(),
+                timeout=PRODUCER_CLEANUP_TIMEOUT_SECONDS,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning(
+                "kafka_producer_cleanup_error",
+                extra={"error": str(exc)},
+            )
+
+    async def stop(self) -> None:
+        """Flush pending messages and close the producer."""
+        async with self._start_lock:
+            self._stopping = True
+            producer = self._producer
             self._producer = None
+            if producer is None:
+                return
+            try:
+                await asyncio.wait_for(
+                    producer.stop(),
+                    timeout=PRODUCER_STOP_TIMEOUT_SECONDS,
+                )
+                logger.info("kafka_producer_stopped")
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning(
+                    "kafka_producer_stop_error",
+                    extra={"error": str(exc)},
+                )
  
     # Public send API
     async def send(
@@ -92,18 +167,20 @@ class KafkaProducerService:
         """
         Send a message to a Kafka topic.
  
-        Returns True if the message was delivered, False if it was dropped
-        (circuit open) or all retries were exhausted (message forwarded to DLQ).
-        Never raises.
+        Returns True if the primary-topic acknowledgement was received; False
+        means the caller must treat delivery as unconfirmed.  A producer cannot
+        classify a temporary broker failure as poison data, so it never sends a
+        failed primary record to a DLQ.  Permanent consumer failures own DLQ
+        forwarding and the associated offset decision.
         """
-        if self._producer is None:
+        if self._producer is None and not await self._ensure_started():
             logger.warning(
                 "kafka_send_skipped_no_producer",
                 extra={"topic": topic},
             )
             return False
  
-        #Circuit breaker: open? 
+        # Circuit breaker: open?
         if self.is_circuit_open():
             logger.warning(
                 "kafka_circuit_open_drop",
@@ -116,11 +193,14 @@ class KafkaProducerService:
         for attempt in range(1, MAX_RETRIES + 1):
             t0 = time.monotonic()
             try:
-                record_metadata = await self._producer.send_and_wait(
-                    topic,
-                    value=value,
-                    key=key,
-                    headers=headers or [],
+                record_metadata = await asyncio.wait_for(
+                    self._producer.send_and_wait(
+                        topic,
+                        value=value,
+                        key=key,
+                        headers=headers or [],
+                    ),
+                    timeout=SEND_ATTEMPT_TIMEOUT_SECONDS,
                 )
                 latency_ms = (time.monotonic() - t0) * 1000
                 self.reset_circuit()
@@ -137,7 +217,10 @@ class KafkaProducerService:
                 )
                 return True
  
-            except (KafkaConnectionError, KafkaTimeoutError) as exc:
+            except asyncio.CancelledError:
+                raise
+
+            except (KafkaConnectionError, KafkaTimeoutError, TimeoutError) as exc:
                 last_exc = exc
                 latency_ms = (time.monotonic() - t0) * 1000
                 logger.warning(
@@ -181,8 +264,84 @@ class KafkaProducerService:
                 "circuit_failures": self._consecutive_failures,
             },
         )
-        await self.send_to_dlq(topic=topic, value=value, key=key, error=last_exc)
         return False
+
+    async def send_many(
+        self,
+        topic: str,
+        messages: Sequence[KafkaRecord],
+        *,
+        max_concurrency: int = 8,
+    ) -> list[bool]:
+        """Send records with bounded concurrency and ordered results.
+
+        A result is ``True`` only when the corresponding primary-topic send
+        was acknowledged. Any producer-side DLQ attempt remains best-effort
+        and never turns a failed primary send into success.
+        """
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be at least 1")
+
+        records = list(messages)
+        if not records:
+            return []
+
+        semaphore = asyncio.Semaphore(max_concurrency)
+
+        async def send_one(record: KafkaRecord) -> bool:
+            async with semaphore:
+                try:
+                    return await asyncio.wait_for(
+                        self.send(
+                            topic,
+                            value=record.value,
+                            key=record.key,
+                            headers=record.headers,
+                        ),
+                        timeout=SEND_RECORD_DEADLINE_SECONDS,
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except TimeoutError:
+                    logger.error(
+                        "kafka_record_deadline_exceeded",
+                        extra={
+                            "topic": topic,
+                            "deadline_seconds": SEND_RECORD_DEADLINE_SECONDS,
+                        },
+                    )
+                    return False
+
+        tasks = [asyncio.create_task(send_one(record)) for record in records]
+        try:
+            outcomes = await asyncio.gather(*tasks, return_exceptions=True)
+        except BaseException:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
+
+        results: list[bool] = []
+        for index, outcome in enumerate(outcomes):
+            if isinstance(outcome, asyncio.CancelledError):
+                # A cancelled record means the batch operation was cancelled;
+                # never misreport it as an ordinary delivery failure.
+                raise outcome
+            if isinstance(outcome, BaseException):
+                logger.error(
+                    "kafka_batch_record_unexpected_error",
+                    extra={
+                        "topic": topic,
+                        "record_index": index,
+                        "error_type": type(outcome).__name__,
+                        "error": str(outcome),
+                    },
+                    exc_info=(type(outcome), outcome, outcome.__traceback__),
+                )
+                results.append(False)
+            else:
+                results.append(outcome is True)
+        return results
  
     # Circuit breaker helpers
     def is_circuit_open(self) -> bool:
@@ -219,53 +378,6 @@ class KafkaProducerService:
         self._consecutive_failures = 0
         self._circuit_opened_at = None
 
-    # Dead-letter queue
-    async def send_to_dlq(
-        self,
-        topic: str,
-        value: bytes,
-        key: bytes | None,
-        error: Exception | None,
-    ) -> None:
-        """
-        Forward a failed message to the dead-letter queue topic.
-        Best-effort only — if this also fails we just log it.
-        """
-        dlq_topic = _DLQ_MAP.get(topic)
-        if dlq_topic is None:
-            logger.warning(
-                "kafka_no_dlq_for_topic",
-                extra={"topic": topic},
-            )
-            return
- 
-        if self._producer is None:
-            return
- 
-        dlq_payload = json.dumps({
-            "original_topic": topic,
-            "original_key": key.decode() if key else None,
-            "original_value": value.hex(),
-            "error_type": type(error).__name__ if error else "Unknown",
-            "error_message": str(error) if error else "",
-            "failed_at": time.time(),
-        }).encode()
- 
-        try:
-            await self._producer.send_and_wait(dlq_topic, value=dlq_payload, key=key)
-            logger.info(
-                "kafka_dlq_forwarded",
-                extra={"original_topic": topic, "dlq_topic": dlq_topic},
-            )
-        except Exception as dlq_exc:
-            logger.critical(
-                "kafka_dlq_forward_failed",
-                extra={
-                    "dlq_topic": dlq_topic,
-                    "error": str(dlq_exc),
-                },
-            )
- 
     # Health
     @property
     def is_healthy(self) -> bool:
@@ -273,4 +385,3 @@ class KafkaProducerService:
         return self._producer is not None and not self.is_circuit_open()
  
 kafka_producer: KafkaProducerService = None
- 

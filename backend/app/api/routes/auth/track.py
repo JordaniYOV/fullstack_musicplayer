@@ -2,7 +2,7 @@ import uuid
 
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Request, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse, Response
 from sqlmodel import select
 
@@ -123,6 +123,3 @@ async def stream_track(
                     })
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-
-@router.put("/playevent")
-async def proccess_play_events(service: PlayEventServiceDep)

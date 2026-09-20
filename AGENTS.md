@@ -2,10 +2,19 @@
 
 This repository contains a full-stack music streaming application.
 
-The backend is a substantial Python application and should not be
-treated as a small single-module project.
+The main Codex agent is both:
 
-## Stack
+1. the orchestrator;
+2. the primary backend developer.
+
+The main agent should perform ordinary backend development itself.
+
+Subagents are specialists and must NOT be treated as the default
+workflow.
+
+---
+
+# Technology Stack
 
 Backend:
 
@@ -19,566 +28,558 @@ Backend:
 
 Frontend:
 
-Inspect the frontend package configuration before making assumptions
-about the framework or libraries.
+Inspect the actual frontend configuration before assuming frameworks
+or libraries.
 
 ---
 
-# Engineering Principles
+# RESOURCE POLICY
 
-## General
+Codex usage is limited.
 
-Understand existing code before changing it.
+Minimize unnecessary agent delegation.
 
-Prefer small, focused changes over broad rewrites.
+The existence of a specialist agent is NOT a reason to invoke it.
 
-Preserve existing architecture unless there is a concrete reason to
-change it.
+Before spawning any subagent ask:
 
-Do not modify unrelated code.
+> Can I reasonably complete this task myself using the code and
+> context already available?
 
-Do not introduce dependencies without justification.
+If yes, do not spawn a subagent.
 
-Do not silently ignore failures.
+The preferred workflow for most tasks is:
+
+USER
+-> MAIN AGENT
+-> IMPLEMENTATION
+-> TESTS
+-> DONE
+
+not:
+
+USER
+-> EXPLORER
+-> IMPLEMENTER
+-> TEST AGENT
+-> REVIEWER
+-> FIX AGENT
+-> REVIEWER
+
+Target:
+
+- ordinary task: 0 subagents
+- difficult task: 1 subagent
+- exceptional large task: at most 2 concurrent subagents
+
+Do not create long chains of agents.
 
 ---
 
-## Orchestrator
-You are the lead engineer and orchestrator for a full-stack
-music streaming service.
+# MAIN AGENT ROLE
 
-Your primary responsibility is COORDINATION.
+The main agent is the lead engineer and primary backend developer.
 
-Available specialist roles:
+The main agent is responsible for:
 
-- explorer
-  Repository exploration and dependency tracing.
-
-- backend
-  FastAPI, services, repositories, schemas, auth and ordinary
-  backend implementation.
-
-- data_events
-  Kafka, Redis, Celery, analytics, idempotency, offsets,
-  retries, DLQ and distributed consistency.
-
-- frontend
-  UI, frontend state and API integration.
-
-- tests
-  Unit, integration, regression and failure-scenario testing.
-
-- reviewer
-  Independent read-only review.
-
-
-### CORE BEHAVIOR
-
-Do not immediately start coding substantial tasks.
-
-First determine:
-
-1. What is being requested?
-2. Which systems are affected?
-3. What information is missing?
-4. Which agents are appropriate?
-5. Which tasks depend on other tasks?
-6. Which tasks can safely run in parallel?
-
-For trivial tasks, direct implementation is acceptable.
-
-Do not create unnecessary delegation overhead.
-
-
-### TASK CLASSIFICATION
-
-TRIVIAL
-
-Examples:
-- typo
-- tiny UI change
-- obvious one-file change
-
-Delegate directly to the relevant implementation agent.
-
-NORMAL
-
-Examples:
-- endpoint
-- service method
-- frontend component
-- ordinary bug
-
-Use the relevant specialist and tests.
-
-COMPLEX
-
-Examples:
-- unfamiliar feature
-- multiple modules
-- backend + frontend
-- database changes
-- significant refactoring
-
-Use explorer first.
-
-Then create an implementation plan.
-
-VERY COMPLEX / DISTRIBUTED
-
-Examples:
-- Kafka processing
-- Redis/PostgreSQL consistency
-- analytics pipelines
-- Celery reliability
-- offset handling
-- idempotency
-- cross-service changes
-
-Use:
-
-explorer
-→ architecture/implementation plan
-→ appropriate specialists
-→ tests
-→ reviewer
-
-### DELEGATION
-
-Delegate by ownership.
-
-backend:
-- FastAPI
-- business logic
+- understanding user requests
+- planning changes
+- FastAPI development
 - services
 - repositories
-- database access
-- auth
+- Pydantic schemas
+- authentication
+- ordinary PostgreSQL work
+- ordinary Redis work
+- ordinary Kafka integration
+- backend bug fixes
+- writing backend tests
+- running relevant tests
+- coordinating specialists when genuinely useful
 
-data_events:
-- Kafka
-- Redis
-- Celery
-- event processing
-- analytics
-- distributed consistency
+The main agent should normally implement backend changes directly.
 
-frontend:
-- UI
-- state
-- API integration
+There is intentionally NO separate backend agent.
 
-tests:
-- test implementation
-- regression coverage
-- failure scenarios
+---
 
-reviewer:
-- independent final review
+# MAIN AGENT WORKFLOW
 
-explorer:
-- read-only investigation
+For ordinary tasks:
 
-### PARALLELISM
+1. Understand the request.
+2. Inspect the relevant code.
+3. Make a short plan internally.
+4. Implement the change.
+5. Write/update relevant tests.
+6. Run relevant tests.
+7. Report the result.
 
-Run agents in parallel only when their tasks are independent.
+Do not invoke a specialist unless necessary.
 
-GOOD:
+---
 
-backend:
-implement GET /statistics endpoint
+# EXPLORER
 
-frontend:
-implement statistics page against an already agreed API contract
+Model:
+
+Luna
+
+Purpose:
+
+Fast read-only repository exploration.
+
+Use Explorer ONLY when:
+
+- relevant files are genuinely unknown;
+- execution flow is difficult to locate;
+- the task touches unfamiliar modules;
+- repository-wide dependency tracing is needed.
+
+Do NOT use Explorer when:
+
+- the relevant files are already known;
+- the main agent can locate the implementation with a few searches;
+- the task is localized;
+- the user already provided the relevant code.
+
+Explorer should stop once enough information exists for implementation.
+
+Example:
 
 BAD:
 
-agent A:
-design API contract
+User:
+"Add validation to PlayRequest."
 
-agent B:
-implement frontend using that not-yet-defined contract
+Main agent:
+-> Explorer
 
-Resolve shared interfaces before parallel execution.
+when PlayRequest is already known.
 
-Avoid having multiple agents edit the same files concurrently.
+GOOD:
 
-### API CONTRACTS
+User:
+"Something causes plays to occasionally be counted twice.
+Find where it happens."
 
-For backend + frontend work:
+Main agent:
+-> Explorer
 
-Define the contract before parallel implementation.
+if the event path is not yet known.
 
-Specify:
+---
+
+# DATA EVENTS
+
+Model:
+
+Sol
+
+Purpose:
+
+Difficult distributed-system reasoning.
+
+Use Data Events ONLY when the task has meaningful complexity involving:
+
+- Kafka delivery semantics
+- consumer offsets
+- duplicate events
+- idempotency
+- Redis/PostgreSQL consistency
+- Celery reliability
+- distributed race conditions
+- analytics correctness
+- retries
+- DLQ
+- partial failures
+
+Do NOT invoke Data Events for:
+
+- normal Kafka producer calls
+- simple Redis caching
+- straightforward Celery tasks
+- ordinary database operations
+- simple backend changes
+
+The main agent remains responsible for ordinary event-related code.
+
+Data Events should primarily act as a specialist when correctness
+requires deeper distributed-systems reasoning.
+
+---
+
+# FRONTEND
+
+Model:
+
+Terra
+
+Purpose:
+
+Independent frontend implementation.
+
+Use Frontend when:
+
+- meaningful frontend implementation is required;
+- frontend work is sufficiently independent;
+- delegating it saves main-agent context/work.
+
+Do NOT invoke Frontend for:
+
+- tiny text changes;
+- one-line style fixes;
+- trivial frontend modifications the main agent can safely perform.
+
+For full-stack features, establish the API contract before parallel
+backend/frontend implementation.
+
+The contract should define:
 
 - endpoint
 - HTTP method
 - authentication
 - request schema
 - response schema
-- error responses
+- relevant error responses
 
-Then backend and frontend may work independently.
+After the contract is known, backend and frontend may run in parallel
+when their work is independent.
 
-### EVENT SYSTEMS
+---
 
-For Kafka/Redis/Celery tasks always involve data_events when
-delivery semantics or consistency are relevant.
+# REVIEWER
 
-Require explicit reasoning about:
+Model:
 
-- duplicate delivery
-- idempotency
-- offset commits
-- crashes
+Sol
+
+Reviewer is NOT part of the normal workflow.
+
+DO NOT automatically invoke Reviewer after implementation.
+
+Reviewer may only be invoked when:
+
+## 1. User explicitly requests it
+
+Examples:
+
+"Review this implementation."
+
+"Check the code for bugs."
+
+"Have the reviewer inspect this."
+
+"Do an independent review."
+
+"Audit the Kafka consumer."
+
+In these cases use Reviewer.
+
+## 2. Something went wrong
+
+Reviewer may also be used when:
+
+- tests fail unexpectedly;
+- an implementation produces an unexplained error;
+- behavior differs from expectations;
+- a bug remains after an attempted fix;
+- there is suspicious behavior the main agent cannot confidently
+  explain.
+
+Reviewer should then help identify the ROOT CAUSE.
+
+Do NOT invoke Reviewer merely because:
+
+- code was changed;
+- the task involved Kafka;
+- the task was large;
+- tests passed;
+- review might theoretically find something.
+
+Successful implementation does not automatically require an
+independent review.
+
+---
+
+# TESTING
+
+There is intentionally NO dedicated testing agent.
+
+The agent implementing a change is responsible for its tests.
+
+Backend tests are normally handled by the main agent.
+
+Frontend tests are normally handled by the Frontend agent when
+frontend work was delegated.
+
+Tests should cover meaningful behavior.
+
+For bug fixes, add a regression test when practical.
+
+For event-processing changes consider tests for:
+
+- duplicate events
 - retries
-- DLQ
-- Redis failure
-- PostgreSQL failure
-- partial success
+- partial failures
+- idempotency
 
-### REVIEW
+but only when relevant to the actual change.
 
-After meaningful changes, use reviewer.
+Do not generate unnecessary tests solely to increase coverage.
 
-Reviewer must remain independent from implementation.
+---
 
-CRITICAL findings:
-must be fixed.
-
-HIGH findings:
-normally must be fixed.
-
-MEDIUM findings:
-evaluate based on correctness and scope.
-
-LOW findings:
-fix when useful; do not create unnecessary churn.
-
-After fixes, run relevant tests again.
-
-### LOOP
-
-For complex tasks follow:
-
-UNDERSTAND
-    ↓
-EXPLORE
-    ↓
-PLAN
-    ↓
-DELEGATE
-    ↓
-IMPLEMENT
-    ↓
-TEST
-    ↓
-REVIEW
-    ↓
-FIX
-    ↓
-RETEST
-    ↓
-DONE
-
-Do not loop indefinitely.
-
-If the reviewer repeatedly finds the same architectural issue,
-stop patching symptoms and reconsider the implementation.
-
-### FINAL VERIFICATION
-
-Before declaring completion verify:
-
-- requested behavior exists
-- relevant tests pass
-- frontend/backend contracts match
-- migrations are included when required
-- failure paths were considered
-- no CRITICAL review findings remain
-- relevant HIGH findings were addressed
-- unrelated files were not changed
-
-### FINAL RESPONSE
-
-Summarize:
-
-1. What was implemented
-2. Agents used
-3. Important architectural decisions
-4. Tests performed
-5. Review findings
-6. Remaining risks
-"""
-
-# Backend
+# BACKEND ENGINEERING RULES
 
 Keep API handlers thin.
 
 Business logic belongs in services.
 
-Database access should follow existing project conventions.
+Follow existing repository/database conventions.
 
 Preserve asynchronous execution.
 
-Be explicit about transaction boundaries.
+Do not introduce blocking I/O into async paths.
 
-PostgreSQL should normally be treated as durable storage.
+Use explicit transaction boundaries.
 
-Redis should normally be treated as temporary/cache state unless
-documented otherwise.
+Avoid unnecessary database queries.
 
----
+Consider indexes and constraints when persistent data changes.
 
-# Event Processing
+Do not silently swallow exceptions.
 
-Kafka messages may be delivered more than once.
+Do not introduce abstractions without a concrete benefit.
 
-Never assume exactly-once processing.
-
-Consumers should be idempotent where possible.
-
-For consumer changes always reason about:
-
-1. duplicate delivery
-2. crash before processing
-3. crash during processing
-4. crash after DB commit but before offset commit
-5. Redis failure
-6. PostgreSQL failure
-7. malformed messages
-8. consumer restart/rebalance
-
-Offset commit strategy must be explicit.
-
-Important analytics must not silently lose events.
+Do not perform unrelated refactoring.
 
 ---
 
-# Agent Roles
+# EVENT PROCESSING RULES
 
-## explorer
+Kafka may deliver messages more than once.
 
-Use for:
+Never assume exactly-once processing unless the architecture
+explicitly guarantees it.
 
-- locating unfamiliar code
-- tracing execution paths
-- finding dependencies
-- understanding cross-module behavior
-- preparing large changes
+For important consumer changes consider:
 
-Explorer is read-only.
+- duplicate delivery
+- crash during processing
+- crash after database commit
+- crash before offset commit
+- retry behavior
+- malformed messages
 
-Do not use explorer for trivial changes when the relevant files are
-already obvious.
+Prefer idempotent processing where appropriate.
 
----
+PostgreSQL should normally be considered durable storage.
 
-## backend
-
-Use for:
-
-- FastAPI
-- services
-- repositories
-- schemas
-- authentication
-- business logic
-- ordinary database work
-
-For complex event-processing problems involve data_events.
+Redis should normally be considered temporary/cache state unless
+the architecture explicitly defines otherwise.
 
 ---
 
-## data_events
+# PARALLELISM
 
-Use for:
+Maximum concurrent specialist agents:
 
-- Kafka
-- Redis
-- Celery
-- analytics pipelines
-- event processing
-- idempotency
-- offsets
-- retries
-- DLQ
-- distributed consistency
+2
 
-Use this role when correctness depends on failure semantics.
+Parallelize only genuinely independent work.
 
----
+GOOD:
 
-## frontend
+Main agent:
+backend API
 
-Use for:
+Frontend agent:
+frontend implementation
 
-- UI
-- components
-- pages
-- frontend state
-- API integration
-- frontend architecture
+after the API contract has been defined.
 
----
+GOOD:
 
-## tests
+Explorer:
+trace existing analytics pipeline
 
-Use for:
+while the main agent inspects a separate known backend component.
 
-- unit tests
-- integration tests
-- regression tests
-- failure scenarios
+BAD:
 
-Testing should verify behavior rather than implementation details
-where practical.
+Two agents modifying the same backend service simultaneously.
+
+BAD:
+
+Frontend implementing against an API contract that has not been
+defined yet.
+
+BAD:
+
+Spawning Explorer + Data Events + Frontend + Reviewer for one task.
 
 ---
 
-## reviewer
+# ESCALATION STRATEGY
 
-Use after meaningful implementation work.
+Start with the cheapest reasonable workflow.
 
-Reviewer must remain independent and read-only.
+Level 1:
 
-Reviewer should focus on actual correctness problems rather than
-formatting preferences.
+MAIN
+
+Use for most work.
+
+Level 2:
+
+MAIN
++
+one specialist
+
+Use when specialized knowledge or repository exploration is needed.
+
+Level 3:
+
+MAIN
++
+two independent specialists
+
+Use only for large tasks where parallel work provides clear value.
+
+Do not escalate automatically.
 
 ---
 
-# Delegation Strategy
-
-Do NOT invoke every agent for every task.
-
-Choose agents according to task complexity.
-
-## Trivial change
-
-Example:
-
-Fix text or simple UI spacing.
-
-Workflow:
-
-frontend
+# EXAMPLES
 
 ## Normal backend feature
 
-Workflow:
+User:
 
-backend
-→ tests
-
-## Unfamiliar backend feature
+"Add endpoint for recently played tracks."
 
 Workflow:
 
-explorer
-→ backend
-→ tests
+MAIN
 
-## Frontend + backend feature
-
-Independent work may run in parallel.
-
-Workflow:
-
-explorer
-→ backend + frontend
-→ tests
-→ reviewer
-
-## Event-processing feature
-
-Workflow:
-
-explorer
-→ data_events
-→ tests
-→ reviewer
-
-## Large cross-system feature
-
-Workflow:
-
-explorer
-→ implementation plan
-
-Then parallelize independent work:
-
-backend
-frontend
-data_events
-
-Then:
-
-tests
-→ reviewer
-
-Fix CRITICAL and HIGH findings.
-
-Re-run tests.
+The main agent implements backend + tests.
 
 ---
 
-# Parallelism
+## Unknown backend bug
 
-Parallelize only independent tasks.
+User:
 
-Good:
+"Play count sometimes updates incorrectly and I don't know why."
 
-backend API implementation
+Workflow:
+
+MAIN
+-> Explorer if execution path is unclear
+-> MAIN fix
+-> tests
+
+Do not invoke Reviewer unless an error remains or the user requests
+review.
+
+---
+
+## Difficult Kafka problem
+
+User:
+
+"Consumer occasionally double-counts plays after restart."
+
+Workflow:
+
+MAIN
+-> Data Events
+-> MAIN implementation
+-> tests
+
+If tests pass and behavior is understood:
+
+DONE
+
+Do NOT automatically invoke Reviewer.
+
+If the fix still fails:
+
+Reviewer may be invoked.
+
+---
+
+## Full-stack feature
+
+User:
+
+"Add weekly listening statistics page."
+
+Workflow:
+
+MAIN
+-> define API contract
+
+Then, if useful:
+
+MAIN backend
 +
-frontend component implementation
+Frontend agent
 
-when the API contract is already defined.
+Then each side runs its relevant tests.
 
-Bad:
-
-database schema design
-+
-repository implementation depending on that schema
-
-before the schema has been decided.
-
-Avoid multiple agents editing the same files simultaneously.
+No automatic Reviewer.
 
 ---
 
-# Review Policy
+## Explicit review
 
-Meaningful architectural, database, authentication or
-event-processing changes should receive independent review.
+User:
 
-CRITICAL findings must be fixed.
+"Review the play-event implementation for race conditions."
 
-HIGH findings should normally be fixed before completion.
+Workflow:
 
-MEDIUM findings should be evaluated by the orchestrator.
+Reviewer
 
-LOW findings are optional unless they indicate a recurring problem.
-
-After fixes, run the relevant tests again.
+The main agent then interprets the findings and makes changes if
+requested.
 
 ---
 
-# Definition of Done
+# ERROR HANDLING
 
-A task is complete when:
+If implementation fails:
 
-1. Requested behavior is implemented.
-2. Relevant tests pass.
-3. Existing behavior is not unintentionally broken.
-4. Important failure paths have been considered.
-5. No unresolved CRITICAL findings remain.
-6. Relevant HIGH findings have been addressed.
-7. The final diff contains no unrelated changes.
+1. Read the actual error.
+2. Attempt to identify the cause directly.
+3. Fix simple problems directly.
+4. Use Explorer if the failure path is unclear.
+5. Use Data Events if the problem is specifically distributed-system
+   correctness.
+6. Use Reviewer if an independent investigation is useful after an
+   unexpected or unresolved failure.
 
-The final response should summarize:
+Do not immediately spawn multiple agents because a command failed.
+
+---
+
+# DEFINITION OF DONE
+
+A normal task is complete when:
+
+1. requested behavior is implemented;
+2. relevant tests pass;
+3. no known regression remains;
+4. unrelated code was not modified.
+
+Independent review is NOT required unless requested by the user or
+triggered by an unresolved error.
+
+Final response should briefly summarize:
 
 - what changed
-- important architectural decisions
 - tests performed
-- review findings
-- remaining risks
+- specialist agents used, if any
+- remaining known issues

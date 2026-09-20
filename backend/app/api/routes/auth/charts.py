@@ -13,11 +13,16 @@ GET    /charts/trending              Fastest-rising tracks in the last N hours
 
 from datetime import date
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.api.deps import CurrentUser, PlayEventServiceDep, SessionDep, RedisDep
 from app.core.services.charts import ChartServiceAsync
-from app.schemas.play import PlayRequest, PlayEventPublic
+from app.core.services.play_event import (
+    PlayEventNotFoundError,
+    PlayEventUnavailableError,
+    PlayEventValidationUnavailableError,
+)
+from app.schemas.play import PlayBatchRequest, PlayBatchResponse, PlayEventPublic, PlayRequest, PlayResponse
 from app.models.tracks import ChartResponse, TrendingTrack
 
 router = APIRouter(prefix="/charts", tags=["charts"])
@@ -25,9 +30,33 @@ router = APIRouter(prefix="/charts", tags=["charts"])
 def chart_service(session, redis) -> ChartServiceAsync:
     return ChartServiceAsync(session, redis)
 
+
+@router.put(
+    "/playevent",
+    response_model=PlayBatchResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Submit a batch of play events",
+    description=(
+        "Queues acknowledged events for asynchronous persistence. Events that "
+        "cannot be broker-acknowledged are synchronously persisted as an "
+        "idempotent fallback."
+    ),
+)
+async def process_play_events(
+    payload: PlayBatchRequest,
+    current_user: CurrentUser,
+    play_service: PlayEventServiceDep,
+) -> PlayBatchResponse:
+    try:
+        return await play_service.record_batch(user_id=current_user.id, payload=payload)
+    except PlayEventValidationUnavailableError as exc:
+        # Never publish a batch for tracks that could not be validated against
+        # durable catalog storage.
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
 @router.post(
     "/play", 
-    response_model=PlayRequest, 
+    response_model=PlayResponse,
     summary="Record a play event", 
     description="Create a new play event for a track. Requires authentication."
 )
@@ -39,12 +68,16 @@ async def record_play(
     try:
         return await play_service.record(
             user_id=current_user.id,
-            track_id=payload.track_id,
+            payload=payload,
         )
-    except ValueError as ve:
+    except PlayEventNotFoundError as ve:
         raise HTTPException(status_code=404, detail=str(ve))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed ro record play: {e}")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except PlayEventUnavailableError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except PlayEventValidationUnavailableError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     
 @router.get(
     "/play/history", 
@@ -58,7 +91,7 @@ async def get_listen_history(
     limit: int = Query(default=100, ge=1, le=1000, description="Max number of play events to return"),
     offset: int = Query(default=0, ge=0, description="Number of play events to skip for pagination"),
 ): 
-    events = await play_service.get_user_play_history(user_id=current_user.id, limit=limit, offset=offset)
+    events = await play_service.get_user_history(user_id=current_user.id, limit=limit, offset=offset)
     return events
 
 @router.get(

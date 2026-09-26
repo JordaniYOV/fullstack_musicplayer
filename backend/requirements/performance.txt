@@ -1,0 +1,2 @@
+-r app.txt
+locust>=2.31,<3

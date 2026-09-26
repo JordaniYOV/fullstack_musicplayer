@@ -10,7 +10,7 @@ Do not invoke for tiny frontend changes that the main agent can
 handle directly.
 """
 
-model = "gpt-5.6-terra"
+model = "gpt-6-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

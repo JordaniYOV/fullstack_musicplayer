@@ -138,13 +138,13 @@ origins = [
 
 app.add_middleware(
     CORSMiddleware, 
-    allow_origins=origins, 
+    allow_origins=["*"], 
     allow_credentials=True, 
     allow_methods=["*"], 
     allow_headers=["*"],
 )
 
-app.add_middleware(LimitMiddleware)
+# app.add_middleware(LimitMiddleware)
 app.add_middleware(LoggingMiddleware)
 
 app.include_router(all_routes)

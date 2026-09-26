@@ -1,42 +1,18 @@
-from functools import wraps, update_wrapper
+def absorption_coefficient(I0, I1, I2):
+    k1 = 1 - (2 * I1 / I0)
+    k2 = 1 - (I2 / I1)
 
-class desc:
-    def __init__( self, fget=None, fset=None):
-        self.fget = fget
-        self.fset = fset
-    
-    def __get__(self, obj, objtype=None):
-        if obj is None:
-            return self
-        if self.fget is None:
-            raise AttributeError("dolbaeb")
-        return self.fget(obj)
-    
-    def __set__(self, obj, value):
-        if self.fset is None:
-            raise AttributeError("DAUN")
-        self.fset(obj, value)
+    k_avg = (k1 + k2) / 2
 
-    def setter(self, fset):
-        self.fset = fset
-        return self
-    
-class cmth:
-    def __init__(self, name):
-        self.name = name
-    
-   
-    def name(self):
-        return self.name
-    
+    return k1, k2, k_avg
 
-    def set_name(self, value):
-        if not value:
-            raise ValueError("Name cannot be empty")
-        self.name = value
-    
 
-p =cmth("Gay")
-print(p.name)
-p.name = "kmfk"
-print(p.name)
+I0 = 15.3  # сюда значение I0
+I1 = 6  # сюда значение I1
+I2 = 6  # сюда значение I2
+
+k1, k2, k_avg = absorption_coefficient(I0, I1, I2)
+
+print(f"k по формуле (4): {k1:.4f}")
+print(f"k по формуле (5): {k2:.4f}")
+print(f"Среднее k: {k_avg:.4f}")

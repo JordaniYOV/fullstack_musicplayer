@@ -32,12 +32,6 @@ class PlayEventStore:
 
     async def persist_once(self, event: PlayEventMessage) -> bool:
         """Persist ``event`` exactly once within this database.
-
-        Returns ``True`` when a new row and counters were committed, or
-        ``False`` for an identical duplicate. Reusing an event ID for a
-        different payload, a missing track, and timestamps outside the replay
-        window are permanent errors. Infrastructure/database failures remain
-        transient and propagate after rollback.
         """
         try:
             if not self.session.in_transaction():

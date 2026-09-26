@@ -41,7 +41,6 @@ async def service_with_kafka(async_session, mock_redis):
     producer = _make_mock_producer()
     return PlayEventService(
         session=async_session,
-        redis=mock_redis,
         kafka_producer=producer,
     ), producer
 
@@ -94,7 +93,7 @@ async def test_maybe_publish_message_contains_required_fields(service_with_kafka
 
 async def test_maybe_publish_noop_when_no_producer(async_session, mock_redis, sample_tracks):
     """Without a producer no exception is raised and the play is still recorded."""
-    service = PlayEventService(session=async_session, redis=mock_redis, kafka_producer=None)
+    service = PlayEventService(session=async_session, kafka_producer=None)
     user_id = uuid.uuid4()
     payload = PlayRequest(
         track_id=sample_tracks[0].id,

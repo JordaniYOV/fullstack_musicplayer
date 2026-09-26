@@ -6,13 +6,13 @@ import uuid
 import pytest
 import pytest_asyncio
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
 
 from sqlmodel import select
 
 from app.schemas.play import PlayRequest
 from app.models.tracks import PlayEvent, Track
-from app.core.services.play_event import DEDUP_WINDOW_SECONDS, RECOUNT_THRESHOLD
+from app.core.services.play_event import DEDUP_WINDOW_SECONDS
 
 
 
@@ -29,7 +29,7 @@ async def mock_redis():
 async def service(mock_redis, async_session): 
     """PlayEventService with mocked Redis and DB session"""
     from app.core.services.play_event import PlayEventService
-    return PlayEventService(session=async_session, redis=mock_redis, kafka_producer=None)
+    return PlayEventService(session=async_session, kafka_producer=None)
 
 @pytest_asyncio.fixture
 async def play_request(sample_track): 
@@ -179,53 +179,6 @@ async def test_record_play_unknown_track_raises(service, mock_redis):
  
  
 # ------------------------------------------------------------------
-# Recount threshold
-# ------------------------------------------------------------------
- 
-async def test_recount_triggered_at_threshold(service, sample_tracks, mock_redis):
-    """Celery task is dispatched when the Redis counter hits RECOUNT_THRESHOLD."""
-    
-    mock_redis.incr.return_value = RECOUNT_THRESHOLD
- 
-    user_id = uuid.uuid4()
-    payload = PlayRequest(track_id=sample_tracks[0].id, duration_listened=200, completed=True)
- 
-    with patch(
-        "app.tasks.update_popular_tracks.aggregate_daily_task"
-    ) as mock_task:
-        mock_task.apply_async = MagicMock()
-        await service.record(user_id=user_id, payload=payload)
-        mock_task.apply_async.assert_called_once()
- 
- 
-async def test_recount_not_triggered_below_threshold(service, sample_tracks, mock_redis):
-    """Celery task is NOT dispatched when the counter is below RECOUNT_THRESHOLD."""
-    mock_redis.incr.return_value = RECOUNT_THRESHOLD - 1
- 
-    user_id = uuid.uuid4()
-    payload = PlayRequest(track_id=sample_tracks[0].id, duration_listened=200, completed=True)
- 
-    with patch(
-        "app.core.services.aggregation.AggregationService.aggregate_daily"
-    ) as mock_task:
-        mock_task.apply_async = MagicMock()
-        await service.record(user_id=user_id, payload=payload)
-        mock_task.apply_async.assert_not_called()
- 
- 
-async def test_recount_redis_error_does_not_crash(service, sample_tracks, mock_redis):
-    """A Redis error in the recount step should not surface to the caller."""
-    mock_redis.incr.side_effect = Exception("redis down")
- 
-    user_id = uuid.uuid4()
-    payload = PlayRequest(track_id=sample_tracks[0].id, duration_listened=100, completed=False)
- 
-    # Should complete without raising
-    response = await service.record(user_id=user_id, payload=payload)
-    assert response.deduplicated is False
- 
- 
-# ------------------------------------------------------------------
 # User history
 # ------------------------------------------------------------------
  
@@ -290,4 +243,3 @@ def test_play_request_allows_zero_duration():
     """Zero duration is valid (counts as a skip)."""
     req = PlayRequest(track_id=uuid.uuid4(), duration_listened=0, completed=False)
     assert req.duration_listened == 0 
-

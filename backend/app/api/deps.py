@@ -154,7 +154,6 @@ VerifiedCreatorUser = Annotated[User, Depends(require_verified_creator)]
 async def get_play_event_service(
         request: Request,
         session: SessionDep,
-        redis: RedisDep, 
 ) -> PlayEventService:
     """
     Inject PlayEventService with its dependencies
@@ -162,7 +161,6 @@ async def get_play_event_service(
 
     return PlayEventService(
         session=session,
-        redis=redis,
         kafka_producer=getattr(request.app.state, "kafka_producer", None),
     )
 

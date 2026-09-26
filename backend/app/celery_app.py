@@ -38,7 +38,7 @@ celery_app.conf.update(
 celery_app.conf.beat_schedule = {
     'update_daily_top': { 
         'task': 'tasks.update_popular_tracks.aggregate_daily_task',
-        'schedule': crontab(hour=3, minute=0),
+        'schedule': crontab(minute='*/5'),
         'options': {'queue': 'aggregation'},
     }, 
     'update_weely_top': {

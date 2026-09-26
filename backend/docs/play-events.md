@@ -85,6 +85,10 @@ timeout is not proof that the broker rejected the message: if fallback and
 consumer both process it, the primary key prevents a second increment.
 Redis is not used as the authoritative deduplication store.
 
+Play-event ingestion does not access Redis or schedule chart aggregation.
+Daily, weekly, and monthly chart aggregation is handled separately by the
+Celery tasks and their Beat schedule.
+
 The consumer acknowledges offsets only after successful persistence (including
 an identical duplicate), or after confirmed delivery of a permanent invalid
 record to the dead-letter queue. Transient processing failures retry without

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
+from inspect import signature
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -12,6 +13,10 @@ from app.api import deps
 from app.api.routes.auth.charts import router
 from app.core.services.play_event import PlayEventValidationUnavailableError
 from app.schemas.play import PlayBatchResponse, PlayEventResult
+
+
+def test_play_service_dependency_does_not_require_redis():
+    assert "redis" not in signature(deps.get_play_event_service).parameters
 
 
 def payload(**event):

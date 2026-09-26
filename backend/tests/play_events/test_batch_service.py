@@ -25,7 +25,7 @@ def service(*, producer_results, valid_tracks):
     session = AsyncMock()
     producer = MagicMock()
     producer.send_many = AsyncMock(return_value=producer_results)
-    svc = PlayEventService(session=session, redis=None, kafka_producer=producer)
+    svc = PlayEventService(session=session, kafka_producer=producer)
     # The batch API deliberately does one set-based lookup; keeping this
     # boundary mocked makes the contract test independent of a real database.
     svc._existing_track_ids = AsyncMock(return_value=set(valid_tracks))

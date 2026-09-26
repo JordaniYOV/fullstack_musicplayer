@@ -1,5 +1,3 @@
-import asyncio
-
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
  
@@ -7,8 +5,6 @@ from app.logging_config import get_logger
 from app.core.kafka.consumer import ConsumerMessage
 from app.core.kafka.schemas import PlayEventMessage
 from app.core.db import async_engine
-from app.core.redis.redis import get_async_redis
-from app.core.services.play_event_recount import maybe_trigger_recount
 from app.core.services.play_event_store import (
     PermanentPlayEventError,
     PlayEventStore,
@@ -67,21 +63,6 @@ async def handle_play_event(msg: ConsumerMessage) -> None:
                     "track_id": event_msg.track_id,
                 },
             )
-            try:
-                redis = await get_async_redis()
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                logger.warning(
-                    "play_event_recount_redis_unavailable",
-                    extra={
-                        "event_id": str(event_msg.event_id),
-                        "track_id": str(event_msg.track_id),
-                        "error": str(exc),
-                    },
-                )
-            else:
-                await maybe_trigger_recount(redis, event_msg.track_id, event_msg.played_at)
         else:
             logger.info(
                 "play_event_duplicate_skipped",

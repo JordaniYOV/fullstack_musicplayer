@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 import uuid
 
-from redis import asyncio as aioredis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,7 +11,6 @@ from app.core.kafka.producer import KafkaRecord
 from app.core.kafka.schemas import MAX_PLAY_EVENT_AGE, PlayEventMessage, validate_play_event_timestamp
 from app.core.kafka.topics import PLAY_EVENTS_RETENTION, TOPIC_PLAY_EVENTS
 from app.core.services.play_event_store import PermanentPlayEventError, PlayEventStore
-from app.core.services.play_event_recount import maybe_trigger_recount
 from app.logging_config import get_logger
 from app.models.tracks import PlayEvent, Track
 from app.schemas.play import (
@@ -58,11 +56,9 @@ class PlayEventService:
     def __init__(
         self,
         session: AsyncSession,
-        redis: aioredis.Redis | None = None,
         kafka_producer: Any | None = None,
     ) -> None:
         self.session = session
-        self.redis = redis
         self.kafka_producer = kafka_producer
         self.logger = logger.bind(instance_id=id(self))
 
@@ -178,10 +174,6 @@ class PlayEventService:
             played_at or datetime.now(timezone.utc),
         )
 
-    async def maybe_trigger_recount(self, track_id: uuid.UUID, played_at: datetime) -> None:
-        """Use the same best-effort post-commit hook as the Kafka handler."""
-        await maybe_trigger_recount(self.redis, track_id, played_at)
-
     async def _existing_track_ids(self, track_ids: list[uuid.UUID]) -> set[uuid.UUID]:
         try:
             result = await self.session.execute(select(Track.id).where(Track.id.in_(track_ids)))
@@ -267,8 +259,6 @@ class PlayEventService:
                 inserted = await PlayEventStore(self.session).persist_once(message)
                 status = "persisted" if inserted else "duplicate"
                 results[index] = self._result(events[index], status)
-                if inserted:
-                    await self.maybe_trigger_recount(message.track_id, message.played_at)
             except PermanentPlayEventError as exc:
                 results[index] = self._result(events[index], "rejected", str(exc))
             except Exception as exc:

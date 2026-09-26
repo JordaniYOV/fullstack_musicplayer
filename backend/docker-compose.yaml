@@ -72,7 +72,7 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: "1@localhost:9093"
  
       KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094"
-      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://localhost:9092,EXTERNAL://localhost:9094"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092,EXTERNAL://localhost:9092"
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
       KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
       KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
@@ -94,7 +94,8 @@ services:
       KAFKA_REPLICA_FETCH_MAX_BYTES: "1048576"
       ALLOW_PLAINTEXT_LISTENER: "yes"
     ports:
-      - "9092:9092"       
+      # Host clients use the external listener; Docker clients use kafka:9092.
+      - "9092:9094"
       - "9094:9094"       
     volumes:
       - kafka_data:/tmp/kraft-combined-logs

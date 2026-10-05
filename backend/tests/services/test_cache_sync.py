@@ -28,7 +28,7 @@ def test_save_daily_chart_success(service, mock_redis):
     assert result is True
     mock_redis.setex.assert_called_once()
     call_args = mock_redis.setex.call_args[0]
-    assert call_args[0] == "chart:daily:2026-03-28"
+    assert call_args[0] == "charts:daily:2026-03-28"
 
     assert call_args[1] == 86400
 

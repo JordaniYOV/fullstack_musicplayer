@@ -1,6 +1,6 @@
 import uuid
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from typing import Any, Dict, Optional, Sequence, Tuple
 from sqlalchemy import and_, desc, func, select
@@ -13,6 +13,7 @@ from app.logging_config import get_logger
 from .utils.decorators import log_chart_operation, LogConfig
 from app.models.tracks import DailyTop, MonthlyTop, PlayEvent, Track, ChartEntry, ChartResponse, TrendingTrack, WeeklyTop
 from app.core.redis.cache_chart import ChartCacheServiceAsync
+from app.core.services.aggregation import AggregationService
 
 loggerAsync = get_logger("app.services.charts", service="ChartServiceAsync", engine="psycopg3")
 
@@ -63,7 +64,7 @@ class ChartServiceAsync:
                 creator=track.creator, 
                 play_count=top.play_count,
                 unique_listeners=top.unique_listeners, 
-                trend=top.trend, 
+                trend=getattr(top, "trend", None),
                 previous_rank = await self.get_previous_rank(track.id, chart_period, chart_type), 
             ))
             
@@ -78,7 +79,7 @@ class ChartServiceAsync:
         Get daily top
         """
         if chart_date is None: 
-            chart_date = date.today()
+            chart_date = datetime.now(timezone.utc).date()
             
         cached_data = await self.cache.get_daily_chart(chart_date)
         if cached_data:
@@ -88,7 +89,7 @@ class ChartServiceAsync:
                 chart_date=chart_date.isoformat(),
                 source="redis",
             )
-            return await self.format_cached_response(cached_data, "daily", chart_date.isoformat())
+            return await self.format_cached_response(cached_data, "daily", chart_date.isoformat(), limit)
         
         self.logger.info(
             "cache_miss", 
@@ -108,7 +109,7 @@ class ChartServiceAsync:
         rows = result.all()
 
         if not rows: 
-            if chart_date == date.today(): 
+            if chart_date == datetime.now(timezone.utc).date():
                 return await self.calculate_daily_chart_on_fly(chart_date, limit)
             raise ValueError(f"No chart data for {chart_date}")
         
@@ -131,24 +132,23 @@ class ChartServiceAsync:
         """
 
         if year_week is None: 
-            today = date.today()
-            year_week = today.strftime("%Y-W%W")
+            year_week = AggregationService.resolve_week()
         cached_data = await self.cache.get_weekly_chart(year_week)
         
         if cached_data:
             self.logger.info(
                 "cache_hit", 
                 chart_type="weekly", 
-                chart_date=year_week.isoformat(),
+                chart_date=year_week,
                 source="redis",
             )
 
-            return await self.format_cached_response(cached_data, "weekly", year_week.isoformat())
+            return await self.format_cached_response(cached_data, "weekly", year_week, limit)
         
         self.logger.info(
             "cache_miss", 
             chart_type="weekly",
-            chart_date=year_week.isoformat(), 
+            chart_date=year_week,
             source="datetime",
         )
 
@@ -185,22 +185,22 @@ class ChartServiceAsync:
         """
 
         if year_month is None:
-            year_month = date.today().strftime("%Y-%m")
+            year_month = AggregationService.resolve_month()
 
         cached_data = await self.cache.get_monthly_chart(year_month)
 
         if cached_data: 
             self.logger.info(
                 "cache_hit", 
-                chart_type="weekly", 
+                chart_type="monthly",
                 chart_date=year_month,
                 source="redis",
             )
-            return await self.format_cached_response(cached_data, "montlhy", year_month)
+            return await self.format_cached_response(cached_data, "monthly", year_month, limit)
         
         self.logger.info(
             "cache_miss", 
-            chart_type="weekly",
+            chart_type="monthly",
             chart_date=year_month, 
             source="datetime",
         )
@@ -318,8 +318,11 @@ class ChartServiceAsync:
         Data agregation for current day
         """
 
-        start_dt = datetime.combine(chart_date, datetime.min.time())
+        start_dt = datetime.combine(chart_date, datetime.min.time(), tzinfo=timezone.utc)
         end_dt = start_dt + timedelta(days=1)
+        now = datetime.now(timezone.utc)
+        if chart_date == now.date():
+            end_dt = now
 
         self.logger.info(
             "gathering_play_events", 
@@ -430,30 +433,36 @@ class ChartServiceAsync:
 
         return stats
     
-    async def get_previous_rank(self, track_id: uuid.uuid4, current_date: date, chart_type: str) -> int | None:
+    async def get_previous_rank(self, track_id: uuid.UUID, current_date: date | str, chart_type: str) -> int | None:
         """
         Recieve rank position in previous period
         """
-        days = {
-            "daily": 1, 
-            "weekly": 7, 
-            "monthly": 30
-        }
-    
-        prev_date = current_date - timedelta(days=days.get(chart_type, 1))
+        if chart_type == "daily":
+            prev_date = current_date - timedelta(days=1)
+            model, period_column = DailyTop, DailyTop.chart_date
+        elif chart_type == "weekly":
+            monday = datetime.strptime(f"{current_date}-1", "%Y-W%W-%w").date()
+            prev_date = AggregationService.resolve_week(today=monday - timedelta(days=7))
+            model, period_column = WeeklyTop, WeeklyTop.year_week
+        elif chart_type == "monthly":
+            month_start = date.fromisoformat(f"{current_date}-01")
+            prev_date = (month_start - timedelta(days=1)).strftime("%Y-%m")
+            model, period_column = MonthlyTop, MonthlyTop.year_month
+        else:
+            raise ValueError(f"Unknown chart type: {chart_type}")
         
         self.logger.debug(
             "previous_rank_query", 
             track_id=track_id,
             chart_type=chart_type,
-            current_date=current_date.isoformat(), 
-            previous_date=prev_date.isoformat(), 
+            current_date=str(current_date),
+            previous_date=str(prev_date),
         )
 
-        query = select(DailyTop.rank_position).where(
+        query = select(model.rank_position).where(
             and_(
-                DailyTop.chart_date == prev_date, 
-                DailyTop.track_id == track_id
+                period_column == prev_date,
+                model.track_id == track_id
             )
         )
     
@@ -473,7 +482,8 @@ class ChartServiceAsync:
             self, 
             cached: dict, 
             chart_type: str, 
-            period: str
+            period: str,
+            limit: int = 100,
     ) -> ChartResponse:
         """
         Remake cache data fro answer
@@ -496,7 +506,7 @@ class ChartServiceAsync:
                     unique_listeners=e["unique_listeners"], 
                     trend=e.get("trend"), 
                 )
-                for e in cached["entries"]
+                for e in cached["entries"][:limit]
             ]
 
             self.logger.debug(
@@ -543,14 +553,16 @@ class ChartServiceSync:
         for top, track in result:
             entry = {
                 "rank": top.rank_position, 
-                "track_id": track.id, 
+                "track_id": str(track.id),
                 "title": track.title, 
-                "album": track.album,
+                "creator": track.creator,
+                "album": track.album.album_name if track.album else None,
                 "play_count": top.play_count,
                 "unique_listeners": top.unique_listeners, 
-                "avg_listen_duration": top.avg_listen_duration,
-                "trend": top.trend, 
+                "trend": getattr(top, "trend", None),
             }
+            if isinstance(top, DailyTop):
+                entry["avg_listen_duration"] = top.avg_listen_duration
             entries.append(entry)
             total_plays += top.play_count
             
@@ -568,7 +580,7 @@ class ChartServiceSync:
         Return dict for seraliziation (for cache))
         """
         if chart_date is None:
-            chart_date = date.today()
+            chart_date = datetime.now(timezone.utc).date()
 
         query = (
             select(DailyTop, Track)
@@ -588,7 +600,7 @@ class ChartServiceSync:
             )
             return {"entries": [], "total_plays": 0}
         
-        entries, total_plays = self.build_entries(result, chart_date, "daily")
+        entries, total_plays = self.build_entries(result)
 
         return {
             "entries": entries, 
@@ -607,7 +619,7 @@ class ChartServiceSync:
         Return dict for seraliziation (for cache))
         """
         if year_week is None:
-            year_week = date.today().isoformat()
+            year_week = AggregationService.resolve_week()
 
         query = (
             select(WeeklyTop, Track)
@@ -647,7 +659,7 @@ class ChartServiceSync:
         Return dict for seraliziation (for cache))
         """
         if year_month is None: 
-            year_month = date.today().strftime("%Y-%m")
+            year_month = AggregationService.resolve_month()
 
         query = (
             select(MonthlyTop, Track)
@@ -675,4 +687,3 @@ class ChartServiceSync:
             "chart_date": year_month, 
             "generated_at": datetime.now().isoformat(),
         }
-        

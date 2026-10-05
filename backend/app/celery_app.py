@@ -36,23 +36,18 @@ celery_app.conf.update(
 )
 
 celery_app.conf.beat_schedule = {
-    'update_daily_top': { 
-        'task': 'tasks.update_popular_tracks.aggregate_daily_task',
-        'schedule': crontab(minute='*/5'),
+    'refresh_current_charts': {
+        'task': 'refresh_current_charts_task',
+        'schedule': crontab(minute=10),
         'options': {'queue': 'aggregation'},
-    }, 
-    'update_weely_top': {
-        'task': 'tasks.update_popular_tracks.aggregate_weekly_task',
-        'schedule': crontab(day_of_week=1, hour=4, minute=0),
+    },
+    'finalize_completed_charts': {
+        'task': 'finalize_completed_charts_task',
+        'schedule': crontab(hour=0, minute=5),
         'options': {'queue': 'aggregation'}
-    }, 
-    'update_monthly_top': {
-        'task': 'tasks.update_popular_tracks.aggregate_monthly_task', 
-        'schedule': crontab(day_of_month=1, hour=5, minute=0), 
-        'options': {'queue': 'aggregation'}
-    }, 
+    },
     'cleanup_old_play_events': {
-        'task': 'tasks.update_popular_tracks.clean_up_task', 
+        'task': 'clean_up_task',
         'schedule': crontab(hour=3, minute=0), 
         'options': {'queue': 'aggregation'}
     }

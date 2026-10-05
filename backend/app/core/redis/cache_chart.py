@@ -3,7 +3,7 @@ import redis.asyncio as aioredis
 import redis as syncredis
 import json
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Optional, Any, Dict
 from app.logging_config import get_logger
 
@@ -31,12 +31,12 @@ class ChartCacheServiceSync:
         Save daily chart in Redis
         """
 
-        key = f"chart:daily:{chart_date.isoformat()}"
+        key = f"charts:daily:{chart_date.isoformat()}"
 
         data = { 
             "type": "daily", 
             "period": chart_date.isoformat(), 
-            "generateda_at": datetime.now().isoformat(), 
+            "generated_at": datetime.now(timezone.utc).isoformat(),
             "total_plays": total_plays, 
             "entries": entries 
         }
@@ -67,7 +67,7 @@ class ChartCacheServiceSync:
         data = { 
             "type": "weekly", 
             "period": year_week, 
-            "generated_at": datetime.now().isoformat(), 
+            "generated_at": datetime.now(timezone.utc).isoformat(),
             "total_plays": total_plays, 
             "entries": entries
         }
@@ -93,7 +93,7 @@ class ChartCacheServiceSync:
         data = {
             "type": "monthly", 
             "period": year_month, 
-            "generated_at": datetime.now().isoformat(), 
+            "generated_at": datetime.now(timezone.utc).isoformat(),
             "total_plays": total_plays,
             "entries": entries
         }

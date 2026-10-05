@@ -1,3 +1,5 @@
+import os
+
 import redis.asyncio as aioredis
 import redis as syncredis
 
@@ -31,8 +33,8 @@ def get_sync_redis() -> syncredis.Redis:
     global sync_redis_client
     if sync_redis_client is None: 
         sync_redis_client = syncredis.from_url(
-            settings.redis_url,
-            decode_response=True, 
+            os.getenv("REDIS_URL", settings.redis_url),
+            decode_responses=True,
             max_connections=settings.redis_max_connections,
         )
     return sync_redis_client

@@ -130,7 +130,7 @@ async def get_weekly_chart(
     ),
     limit: int = Query(default=100, ge=1, le=100),
 ):
-    if year_week is None:
+    if year_week is not None:
         import re 
         if not re.match(r"^\d{4}-W\d{2}$", year_week):
             raise HTTPException(status_code=422, detail="Invalid year_week format. Expected YYYY-Www")

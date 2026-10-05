@@ -10,7 +10,7 @@ idempotency, retries, offsets or distributed consistency.
 Do not use for ordinary backend work.
 """
 
-model = "gpt-6-sol"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "high"
 
 developer_instructions = """

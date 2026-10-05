@@ -19,21 +19,24 @@ class AggregationService:
     def __init__(self, session: Session): 
         self.session = session
 
-    def aggregate_daily(self, target_date: date | None  = None):
+    def aggregate_daily(self, target_date: date | None = None, *, as_of: datetime | None = None):
         """
         Daily top aggregation
         """
 
-        if target_date is None: 
-            target_date = date.today() - timedelta(days=1)
+        now = as_of or datetime.now(timezone.utc)
+        if target_date is None:
+            target_date = now.date()
 
         logger.info(
             "daily_aggregation_started",
             extra={"target_date": target_date.isoformat()},
         )
 
-        start_dt = datetime.combine(target_date, datetime.min.time())   
+        start_dt = datetime.combine(target_date, datetime.min.time(), tzinfo=timezone.utc)
         end_dt = start_dt + timedelta(days=1)
+        if target_date == now.date():
+            end_dt = now
 
         try:
             stats_query = (
@@ -66,7 +69,7 @@ class AggregationService:
             yesterday_result = self.session.exec(yesterday_query)
             yesterday_ranks = { 
                 row.track_id: row.rank_position
-                for row in yesterday_result.all()
+                for row in yesterday_result.scalars().all()
             }
 
             for rank, row in enumerate(rows, 1): 
@@ -79,7 +82,7 @@ class AggregationService:
                     unique_listeners=row.unique_listeners, 
                     avg_listen_duration=float(row.avg_duration or 0), 
                     rank_position=rank, 
-                    trend=trend
+                    trend=trend if trend is not None else 0
                 )
 
                 self.session.add(daily_top)
@@ -106,16 +109,30 @@ class AggregationService:
             )
             raise
         
-    def aggregate_weekly(self, target_week: date | None = None): 
-        """
-       Create weekly top
-        """
-        if target_week is None:
-            today = date.today()
-            target_week = today.strftime("%Y-W%W")
+    @staticmethod
+    def resolve_week(target_week: str | None = None, *, completed: bool = False, today: date | None = None) -> str:
+        if target_week is not None:
+            return target_week
+        today = today or datetime.now(timezone.utc).date()
+        monday = today - timedelta(days=today.weekday())
+        if completed:
+            monday -= timedelta(days=7)
+        return monday.strftime("%Y-W%W")
 
-            if today.weekday() != 6:
-                target_week = (today - timedelta(days=7)).strftime("%Y-W%W")
+    @staticmethod
+    def resolve_month(target_month: str | None = None, *, completed: bool = False, today: date | None = None) -> str:
+        if target_month is not None:
+            return target_month
+        today = today or datetime.now(timezone.utc).date()
+        if completed:
+            today = today.replace(day=1) - timedelta(days=1)
+        return today.strftime("%Y-%m")
+
+    def aggregate_weekly(self, target_week: str | None = None):
+        """
+        Create weekly top. None selects the current week in UTC.
+        """
+        target_week = self.resolve_week(target_week)
 
         logger.info(
             "weekly_aggregation_started",
@@ -124,7 +141,8 @@ class AggregationService:
 
         try:
             year, week = map(int, target_week.split('-W'))
-            week_start = datetime.strptime(f'{year}-W{week}-1', '%Y-W%W-%W').date()
+            # %W is the repository's Monday-based week number; %w is weekday.
+            week_start = datetime.strptime(f'{year}-W{week}-1', '%Y-W%W-%w').date()
             week_end = week_start + timedelta(days=6)
 
             stats_query = (
@@ -152,8 +170,8 @@ class AggregationService:
             for rank, row in enumerate(rows, 1):
                 weekly_top = WeeklyTop(
                     year_week=target_week, 
-                    week_start=week_start,
-                    week_end=week_end, 
+                    week_start=datetime.combine(week_start, datetime.min.time(), tzinfo=timezone.utc),
+                    week_end=datetime.combine(week_end, datetime.min.time(), tzinfo=timezone.utc),
                     track_id=row.track_id, 
                     play_count=row.total_plays, 
                     unique_listeners=row.total_listeners, 
@@ -184,13 +202,12 @@ class AggregationService:
             )
             raise
 
-    def aggregate_monthly(self, target_month: date | None = None):
+    def aggregate_monthly(self, target_month: str | None = None):
         """
-        Create monthly top 
+        Create monthly top. None selects the current month in UTC.
         """
 
-        if target_month is None:
-            target_month = date.today().strftime('%Y-%m')
+        target_month = self.resolve_month(target_month)
 
         logger.info(
             "monthly_aggregation_started",
@@ -202,7 +219,7 @@ class AggregationService:
             month_start = date(year, month, 1)
             
             if month == 12: 
-                month_end = date(year + 1, month, 1) - timedelta(days=1)
+                month_end = date(year + 1, 1, 1) - timedelta(days=1)
             else: 
                 month_end = date(year, month + 1, 1) - timedelta(days=1)
 
@@ -233,8 +250,8 @@ class AggregationService:
             for rank, row in enumerate(rows, 1): 
                 monthly_top = MonthlyTop(
                     year_month=target_month, 
-                    month_start=month_start, 
-                    month_end=month_end, 
+                    month_start=datetime.combine(month_start, datetime.min.time(), tzinfo=timezone.utc),
+                    month_end=datetime.combine(month_end, datetime.min.time(), tzinfo=timezone.utc),
                     track_id=row.track_id, 
                     play_count=row.total_plays, 
                     unique_listeners=row.total_listeners, 
@@ -270,9 +287,8 @@ class AggregationService:
         Cleanup old playevents
         """
 
-        # Play events are stored as naive UTC. Match the ingestion replay
-        # window so a local timezone cannot remove idempotency keys early.
-        cutoff_date = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+        # Keep the cutoff timezone-aware for the PlayEvent timestamp column.
+        cutoff_date = datetime.now(timezone.utc) - timedelta(days=days)
 
         logger.info(
             "events_cleanup_started",

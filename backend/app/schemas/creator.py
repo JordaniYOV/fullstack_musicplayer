@@ -1,5 +1,6 @@
 from uuid import UUID
-from pydantic import BaseModel
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict
 from enum import Enum
 
 class CreatorType(str, Enum): 
@@ -23,6 +24,21 @@ class CreatorProfileRequestResponse(BaseModel):
     request_id: UUID
     status: CreatorProfileRequestStatus
     message: str
+
+class AdminCreatorRequestResponse(BaseModel):
+    """Application details visible to admins; credentials are never exposed."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    email: str
+    bio: str | None
+    type: CreatorType
+    status: CreatorProfileRequestStatus
+    created_at: datetime
+    processed_at: datetime | None
+    processed_by: UUID | None
+    rejection_reason: str | None
 
 class CreatorProfileCreate(BaseModel):
     user_id: UUID

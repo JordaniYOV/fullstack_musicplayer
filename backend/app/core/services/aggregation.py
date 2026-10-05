@@ -21,10 +21,13 @@ class AggregationService:
 
     def aggregate_daily(self, target_date: date | None = None, *, as_of: datetime | None = None):
         """
-        Daily top aggregation
+        Aggregate a UTC day. For the current day, as_of is the exclusive cutoff.
         """
 
         now = as_of or datetime.now(timezone.utc)
+        if now.utcoffset() is None:
+            raise ValueError("as_of must include timezone information")
+        now = now.astimezone(timezone.utc)
         if target_date is None:
             target_date = now.date()
 

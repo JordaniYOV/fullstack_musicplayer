@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+from app.schemas.creator import CreatorType
 
 
 MAX_PLAY_EVENT_AGE = timedelta(days=30)
@@ -63,7 +64,23 @@ class KafkaMessage(BaseModel):
         return cls.model_validate_json(data.decode("utf-8"))
     
 
-class PlayEventMessage(KafkaMessage): 
+class CreatorProfileRequestMessage(KafkaMessage):
+    request_id: uuid.UUID
+    name: str
+    email: str
+    bio: str | None = None
+    type: CreatorType
+    timestamp: datetime
+
+
+class AdminNotificationMessage(KafkaMessage):
+    type: Literal["new_creator_request"] = "new_creator_request"
+    request_id: uuid.UUID
+    email: str
+    message: str
+
+
+class PlayEventMessage(KafkaMessage):
     """
     Produced by POST /charts/play after a successful play event. 
     Partitioned by track_id so all events for the same track land on the same partition, allowing for efficient aggregation.

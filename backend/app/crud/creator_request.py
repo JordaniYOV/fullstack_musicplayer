@@ -34,12 +34,32 @@ async def create_request(
 async def get_request_by_id(
     session: AsyncSession,
     request_id: UUID,
+    *,
+    for_update: bool = False,
 ) -> CreatorProfileRequest | None:
     """Получить заявку по ID."""
-    result = await session.execute(
-        select(CreatorProfileRequest).where(CreatorProfileRequest.id == request_id)
-    )
+    statement = select(CreatorProfileRequest).where(CreatorProfileRequest.id == request_id)
+    if for_update:
+        statement = statement.with_for_update().execution_options(populate_existing=True)
+    result = await session.execute(statement)
     return result.scalar_one_or_none()
+
+
+async def get_requests(
+    session: AsyncSession,
+    limit: int = 50,
+    offset: int = 0,
+    status: CreatorProfileRequestStatus = CreatorProfileRequestStatus.PENDING,
+) -> list[CreatorProfileRequest]:
+    """List applications in stable submission order, filtered by status."""
+    result = await session.execute(
+        select(CreatorProfileRequest)
+        .where(CreatorProfileRequest.status == status)
+        .order_by(CreatorProfileRequest.created_at, CreatorProfileRequest.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return result.scalars().all()
 
 
 async def get_pending_requests(
@@ -47,15 +67,7 @@ async def get_pending_requests(
     limit: int = 50,
     offset: int = 0,
 ) -> list[CreatorProfileRequest]:
-    """Получить список ожидающих заявок."""
-    result = await session.execute(
-        select(CreatorProfileRequest)
-        .where(CreatorProfileRequest.status == CreatorProfileRequestStatus.PENDING)
-        .order_by(CreatorProfileRequest.created_at)
-        .limit(limit)
-        .offset(offset)
-    )
-    return result.scalars().all()
+    return await get_requests(session=session, limit=limit, offset=offset)
 
 
 async def update_request_status(

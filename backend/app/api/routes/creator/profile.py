@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Request, Response, status
 from fastapi.exceptions import HTTPException
 
 from app.api.utils import create_and_set_tokens
@@ -45,6 +45,7 @@ async def creator_profile_login(
 
 @router.post("/request", status_code=status.HTTP_202_ACCEPTED)
 async def request_creator_profile(
+    request: Request,
     session: SessionDep,
     current_user: CurrentUser, 
     creator_in: CreatorProfileRegister,
@@ -62,6 +63,7 @@ async def request_creator_profile(
     return await creator_request_service.submit_creator_request(
         session=session,
         creator_in=creator_in,
+        kafka_producer=getattr(request.app.state, "kafka_producer", None),
     )
 
 

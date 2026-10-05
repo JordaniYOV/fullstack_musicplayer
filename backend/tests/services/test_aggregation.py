@@ -1,8 +1,8 @@
 import json
 import os
 from datetime import date, datetime, timedelta, timezone
-from unittest import TestCase, main
-from unittest.mock import MagicMock, patch
+from unittest import IsolatedAsyncioTestCase, TestCase, main
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 from celery.exceptions import Retry
@@ -11,6 +11,8 @@ from sqlalchemy import select
 from sqlmodel import Session, create_engine
 
 from app.core.services.aggregation import AggregationService
+from app.core.services.charts import ChartServiceAsync
+from app.core.redis.cache_chart import ChartCacheServiceSync
 from app.core.redis import redis as redis_module
 from app.models.albums import Album
 from app.models.tracks import DailyTop, MonthlyTop, PlayEvent, Track, WeeklyTop
@@ -134,6 +136,37 @@ class AggregationTimezoneTests(TestCase):
         self.assertEqual(cached["entries"][0]["creator"], "Test artist")
         self.assertEqual(cached["entries"][0]["album"], "Test album")
         self.assertEqual(cached["entries"][0]["trend"], 0)
+
+    def test_current_day_cutoff_and_repeat_include_late_arrival_once(self):
+        as_of = datetime(2026, 10, 2, 13, 10, tzinfo=timezone.utc)
+        track_id = uuid4()
+        for played_at in (as_of - timedelta(minutes=1), as_of, as_of + timedelta(minutes=1)):
+            self.session.add(PlayEvent(track_id=track_id, user_id=uuid4(), played_at=played_at))
+        self.session.commit()
+        self.service.aggregate_daily(as_of=as_of)
+        self.assertEqual(self.session.execute(select(DailyTop)).scalar_one().play_count, 1)
+        self.session.add(PlayEvent(
+            track_id=track_id, user_id=uuid4(), played_at=as_of - timedelta(minutes=2),
+        ))
+        self.session.commit()
+        self.service.aggregate_daily(as_of=as_of)
+        self.service.aggregate_daily(as_of=as_of)
+        chart = self.session.execute(select(DailyTop)).scalar_one()
+        self.assertEqual(chart.chart_date, as_of.date())
+        self.assertEqual(chart.play_count, 2)
+
+    def test_as_of_requires_timezone_and_uses_utc_calendar_date(self):
+        with self.assertRaisesRegex(ValueError, "timezone"):
+            self.service.aggregate_daily(as_of=datetime(2026, 10, 3))
+        instant = datetime(2026, 10, 3, 1, tzinfo=timezone(timedelta(hours=3)))
+        self.session.add(PlayEvent(
+            track_id=uuid4(), user_id=uuid4(),
+            played_at=datetime(2026, 10, 2, 21, tzinfo=timezone.utc),
+        ))
+        self.session.commit()
+        self.service.aggregate_daily(as_of=instant)
+        chart = self.session.execute(select(DailyTop)).scalar_one()
+        self.assertEqual(chart.chart_date, date(2026, 10, 2))
 
 
 class DailyTaskDateTests(TestCase):
@@ -275,6 +308,66 @@ class PeriodAggregationTests(TestCase):
         self.assertEqual(self.session.execute(select(WeeklyTop)).scalar_one().year_week, "2026-W39")
         self.assertEqual(self.session.execute(select(MonthlyTop)).scalar_one().year_month, "2026-10")
 
+    def test_hourly_refresh_updates_today_before_week_and_month_without_duplicates(self):
+        PlayEvent.__table__.create(self.engine)
+        self.session.add(DailyTop(
+            chart_date=date(2026, 10, 1), track_id=self.track.id,
+            play_count=7, unique_listeners=1, rank_position=1,
+        ))
+        for played_at in (
+            datetime(2026, 10, 2, 12, tzinfo=timezone.utc),
+            datetime(2026, 10, 2, 13, tzinfo=timezone.utc),
+            FrozenDatetime.instant + timedelta(minutes=1),
+        ):
+            self.session.add(PlayEvent(track_id=self.track.id, user_id=uuid4(), played_at=played_at))
+        self.session.commit()
+        redis = MagicMock()
+        with (
+            patch.object(tasks, "Session") as session_factory,
+            patch.object(tasks, "get_sync_redis", return_value=redis),
+            patch.object(tasks, "datetime", FrozenDatetime),
+        ):
+            session_factory.return_value.__enter__.return_value = self.session
+            for _ in range(2):
+                result = tasks.refresh_current_charts_task.run()
+                self.assertEqual(result["status"], "success")
+        daily = self.session.execute(select(DailyTop).where(DailyTop.chart_date == date(2026, 10, 2))).scalar_one()
+        self.assertEqual(daily.play_count, 2)
+        self.assertEqual(self.session.execute(select(WeeklyTop)).scalar_one().play_count, 9)
+        self.assertEqual(self.session.execute(select(MonthlyTop)).scalar_one().play_count, 9)
+        cached = [json.loads(call.args[2]) for call in redis.setex.call_args_list]
+        self.assertEqual([chart["type"] for chart in cached], ["daily", "weekly", "monthly"] * 2)
+        self.assertEqual([chart["total_plays"] for chart in cached], [2, 9, 9] * 2)
+
+    def test_nightly_finalization_updates_completed_day_before_week_and_month(self):
+        PlayEvent.__table__.create(self.engine)
+        instant = datetime(2026, 6, 1, 0, 5, tzinfo=timezone.utc)
+        for day, plays in ((date(2026, 5, 1), 5), (date(2026, 5, 25), 3), (date(2026, 5, 31), 999)):
+            self.session.add(DailyTop(
+                chart_date=day, track_id=self.track.id, play_count=plays,
+                unique_listeners=1, rank_position=1,
+            ))
+        for played_at in (
+            datetime(2026, 5, 31, 12, tzinfo=timezone.utc),
+            datetime(2026, 5, 31, 23, 59, tzinfo=timezone.utc),
+            datetime(2026, 6, 1, tzinfo=timezone.utc),
+        ):
+            self.session.add(PlayEvent(track_id=self.track.id, user_id=uuid4(), played_at=played_at))
+        self.session.commit()
+        with (
+            patch.object(tasks, "Session") as session_factory,
+            patch.object(tasks, "get_sync_redis", return_value=MagicMock()),
+            patch.object(tasks, "datetime", FrozenDatetime),
+            patch.object(FrozenDatetime, "instant", instant),
+        ):
+            session_factory.return_value.__enter__.return_value = self.session
+            result = tasks.finalize_completed_charts_task.run()
+        self.assertEqual(result["charts"]["daily"]["period"], "2026-05-31")
+        self.assertEqual(result["charts"]["weekly"]["period"], "2026-W21")
+        self.assertEqual(result["charts"]["monthly"]["period"], "2026-05")
+        self.assertEqual(self.session.execute(select(WeeklyTop)).scalar_one().play_count, 5)
+        self.assertEqual(self.session.execute(select(MonthlyTop)).scalar_one().play_count, 10)
+
 
 class TaskCacheFailureTests(TestCase):
     def check_cache_failure(self, kind, exhausted):
@@ -357,6 +450,96 @@ class PeriodResolutionTests(TestCase):
             with self.subTest(instant=instant), patch.object(FrozenDatetime, "instant", instant):
                 self.assertEqual(AggregationService.resolve_week(completed=True), week)
                 self.assertEqual(AggregationService.resolve_month(completed=True), month)
+
+    def test_current_week_key_stays_stable_across_new_year(self):
+        for today in (date(2026, 12, 28), date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 3)):
+            with self.subTest(today=today):
+                self.assertEqual(AggregationService.resolve_week(today=today), "2026-W52")
+        self.assertEqual(AggregationService.resolve_week(today=date(2027, 1, 4)), "2027-W01")
+
+
+class ChartScheduleTests(TestCase):
+    def test_beat_schedules_hourly_refresh_and_nightly_finalization(self):
+        schedule = tasks.celery_app.conf.beat_schedule
+        hourly = schedule["refresh_current_charts"]
+        self.assertEqual(hourly["task"], tasks.refresh_current_charts_task.name)
+        self.assertEqual(hourly["schedule"].minute, {10})
+        self.assertEqual(hourly["schedule"].hour, set(range(24)))
+        nightly = schedule["finalize_completed_charts"]
+        self.assertEqual(nightly["task"], tasks.finalize_completed_charts_task.name)
+        self.assertEqual(nightly["schedule"].minute, {5})
+        self.assertEqual(nightly["schedule"].hour, {0})
+        self.assertEqual(schedule["cleanup_old_play_events"]["task"], tasks.clean_up_task.name)
+
+    def test_nightly_refresh_only_finalizes_periods_that_just_ended(self):
+        for instant, expected_kinds in (
+            (datetime(2026, 10, 2, 0, 5, tzinfo=timezone.utc), ["daily"]),
+            (datetime(2026, 10, 5, 0, 5, tzinfo=timezone.utc), ["daily", "weekly"]),
+            (datetime(2026, 10, 1, 0, 5, tzinfo=timezone.utc), ["daily", "monthly"]),
+        ):
+            with (
+                self.subTest(instant=instant),
+                patch.object(FrozenDatetime, "instant", instant),
+                patch.object(tasks, "datetime", FrozenDatetime),
+                patch.object(tasks, "_refresh_charts", return_value={"status": "success"}) as refresh,
+            ):
+                self.assertEqual(tasks.finalize_completed_charts_task.run()["status"], "success")
+                periods, cutoff = refresh.call_args.args
+                self.assertEqual([kind for kind, period in periods], expected_kinds)
+                self.assertEqual(periods[0][1], instant.date() - timedelta(days=1))
+                self.assertEqual(cutoff, instant)
+
+
+class CurrentChartReadTests(IsolatedAsyncioTestCase):
+    async def test_worker_cache_is_read_by_api_for_all_current_periods(self):
+        stored = {}
+        sync_redis = MagicMock()
+        sync_redis.setex.side_effect = lambda key, ttl, payload: stored.__setitem__(key, payload)
+        writer = ChartCacheServiceSync(sync_redis)
+        session = AsyncMock()
+        async_redis = AsyncMock()
+        async_redis.get.side_effect = stored.get
+        reader = ChartServiceAsync(session, async_redis)
+        entries = [{
+            "rank": rank, "track_id": str(uuid4()), "title": "Test track",
+            "creator": "Test artist", "play_count": plays, "unique_listeners": 1,
+        } for rank, plays in ((1, 5), (2, 3))]
+        with (
+            patch("app.core.services.charts.datetime", FrozenDatetime),
+            patch("app.core.services.aggregation.datetime", FrozenDatetime),
+        ):
+            for kind, period in (("daily", date(2026, 10, 2)), ("weekly", "2026-W39"), ("monthly", "2026-10")):
+                with self.subTest(kind=kind):
+                    self.assertTrue(getattr(writer, f"save_{kind}_chart")(period, entries, 8))
+                    result = await getattr(reader, f"get_{kind}_chart")(limit=1)
+                    self.assertEqual(result.chart_type, kind)
+                    self.assertEqual(result.period, str(period))
+                    self.assertEqual(len(result.entries), 1)
+                    self.assertEqual(result.total_plays, 8)
+                    self.assertIsNotNone(result.generated_at.utcoffset())
+        session.execute.assert_not_awaited()
+
+    async def test_period_cache_miss_reads_correct_previous_rank_table(self):
+        track = Track(id=uuid4(), title="Test track", creator="Test artist")
+        for kind, period, top, previous_period in (
+            ("weekly", "2026-W39", WeeklyTop(rank_position=1, play_count=5, unique_listeners=1), "2026-W38"),
+            ("monthly", "2026-10", MonthlyTop(rank_position=1, play_count=5, unique_listeners=1), "2026-09"),
+        ):
+            with self.subTest(kind=kind):
+                session = AsyncMock()
+                rows = MagicMock()
+                rows.all.return_value = [(top, track)]
+                previous = MagicMock()
+                previous.scalar_one_or_none.return_value = 2
+                session.execute.side_effect = [rows, previous]
+                redis = AsyncMock()
+                redis.get.return_value = None
+                reader = ChartServiceAsync(session, redis)
+                response = await getattr(reader, f"get_{kind}_chart")(period)
+                self.assertEqual(response.entries[0].previous_rank, 2)
+                query = session.execute.call_args.args[0]
+                self.assertIn(previous_period, query.compile().params.values())
+                self.assertIn(kind + "top", str(query))
 
 
 if __name__ == "__main__":

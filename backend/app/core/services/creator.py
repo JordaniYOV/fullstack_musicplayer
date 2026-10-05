@@ -1,13 +1,13 @@
 from uuid import UUID
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud.creator import create_creator_profile, get_creator_by_user_id, update_creator_profile
 from app.crud.creator_request import get_request_by_id, update_request_status
 from app.schemas.creator import CreatorProfileRequestStatus, CreatorProfileCreate, CreatorProfileUpdate
-from app.crud.user import get_user_by_email, create_user
+from app.crud.user import get_user_by_email
 from app.models.users import User, UserRole, CreatorProfile
-from app.schemas.user import UserCreate
 from app.logging_config import get_logger
 
 logger = get_logger(
@@ -31,127 +31,64 @@ class UserCreationError(CreatorServiceError):
 
 
 async def create_creator_from_request(
-        session: AsyncSession,
-        request_id: UUID,
-        admin_user: User,
-    ) -> CreatorProfile:
-        """
-        Admin create creator profile from approved request.
-        Called by admin route or kafka consumer.
-        """
-        logger.info(
-            "creator_creation_started",
-            extra={
-                "request_id": str(request_id),
-                "admin_id": str(admin_user.id),
-            },
+    session: AsyncSession,
+    request_id: UUID,
+    admin_user: User,
+) -> CreatorProfile:
+    """Create the user/profile and approve the locked application atomically."""
+    try:
+        request = await get_request_by_id(
+            session=session, request_id=request_id, for_update=True,
         )
-
-        request = await get_request_by_id(session=session, request_id=request_id)
-        
-        if not request:
-            logger.warning(
-                "creator_creation_request_not_found",
-                extra={"request_id": str(request_id)},
-            )
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Request not found",
-            )
-        
+        if request is None:
+            raise HTTPException(status_code=404, detail="Request not found")
         if request.status != CreatorProfileRequestStatus.PENDING:
-            logger.warning(
-                "creator_creation_request_not_pending",
-                extra={
-                    "request_id": str(request_id),
-                    "current_status": request.status,
-                },
-            )
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"Request already {request.status}",
-            )
-        
-        existing_user = await get_user_by_email(session=session, email=request.email)
-        
-        if existing_user and existing_user.creator_profile:
-            logger.warning(
-                "creator_profile_already_exists",
-                extra={
-                    "request_id": str(request_id),
-                    "email": request.email,
-                },
-            )
-            await update_request_status(
-                session=session,
-                request_id=request_id,
-                status=CreatorProfileRequestStatus.REJECTED,
-                processed_by=admin_user.id,
-                rejection_reason="Creator profile already exists for this email",
-            )
-            raise CreatorProfileAlreadyExistsError(
-                "Creator profile already exists for this user"
-            )
-        
-        if not existing_user:
-            try:
-                user_create = UserCreate(
-                    username=request.name,
-                    email=request.email,
-                    role=UserRole.CREATOR,
-                    password=request.hashed_password,  
-                )
-                user = await create_user(session=session, user_create=user_create)
-            except Exception as e:
-                logger.error(
-                    "user_creation_failed",
-                    extra={
-                        "request_id": str(request_id),
-                        "email": request.email,
-                        "error_type": type(e).__name__,
-                        "error_message": str(e),
-                    },
-                    exc_info=True,
-                )
-                raise UserCreationError(f"Failed to create user: {str(e)}") from e
-        else:
-            user = existing_user
-            user.role = UserRole.CREATOR
-            session.add(user)
+            raise HTTPException(status_code=409, detail=f"Request already {request.status.value}")
 
-        creator_profile = CreatorProfileCreate(
-            user_id=user.id, 
-            name=request.name,
-            type=request.type, 
-            bio=request.bio,
-            verified=False,
-            monthly_listeners=0
-        )
+        user = await get_user_by_email(session=session, email=request.email)
+        if user is not None:
+            existing_creator = await get_creator_by_user_id(session=session, user_id=user.id)
+            if existing_creator is not None:
+                raise HTTPException(status_code=409, detail="Creator profile already exists for this email")
+            # An admin may also have a creator profile; preserve their privileges.
+            if user.role != UserRole.ADMIN:
+                user.role = UserRole.CREATOR
+        else:
+            # The application already contains a hash. Do not hash it again or
+            # commit the new user separately from approval/profile creation.
+            user = User(
+                username=request.name, email=request.email,
+                hashed_password=request.hashed_password,
+                role=UserRole.CREATOR, is_active=True,
+            )
+        session.add(user)
+        await session.flush()
 
         creator = await create_creator_profile(
             session=session,
-            creator_in=creator_profile,
+            creator_in=CreatorProfileCreate(
+                user_id=user.id, name=request.name, type=request.type,
+                bio=request.bio, verified=False, monthly_listeners=0,
+            ),
             hashed_password=request.hashed_password,
         )
-        
         await update_request_status(
-            session=session,
-            request_id=request_id,
-            status=CreatorProfileRequestStatus.APPROVED,
-            processed_by=admin_user.id,
-        )
-        
-        logger.info(
-            "creator_created",
-            extra={
-                "request_id": str(request_id),
-                "creator_id": str(creator.id),
-                "user_id": str(user.id),
-                "admin_id": str(admin_user.id),
-            },
+            session=session, request_id=request_id,
+            status=CreatorProfileRequestStatus.APPROVED, processed_by=admin_user.id,
         )
         await session.commit()
+        await session.refresh(creator)
+        logger.info("creator_created", extra={
+            "request_id": str(request_id), "creator_id": str(creator.id),
+            "user_id": str(creator.user_id), "admin_id": str(admin_user.id),
+        })
         return creator
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Creator account conflicts with an existing account") from exc
+    except Exception:
+        await session.rollback()
+        raise
 
 async def get_own_profile(
         session: AsyncSession,

@@ -9,10 +9,10 @@ from app.core.security import verify_password
 
 async def get_creator_by_id(session: AsyncSession, creator_id: int) -> CreatorProfile | None:
     """Get creator profile by id"""
-    creator = await session.execute(
+    result = await session.execute(
         select(CreatorProfile).where(CreatorProfile.id == creator_id)
-    ).scalar_one_or_none()
-    return creator
+    )
+    return result.scalar_one_or_none()
 
 async def get_creator_by_user_id(session: AsyncSession, user_id: UUID): 
     """Get creator profile by user_id"""

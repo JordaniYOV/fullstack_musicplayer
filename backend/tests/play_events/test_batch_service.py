@@ -8,7 +8,9 @@ import pytest
 
 from app.core.kafka.schemas import PlayEventMessage, validate_play_event_timestamp
 from app.core.services.play_event import PlayEventService
-from app.schemas.play import PlayBatchRequest, PlayEventInput
+from app.core.services.user_activity import ActivityJournalUnavailableError
+from app.models.activity import UserActivityType
+from app.schemas.play import PlayBatchRequest, PlayEventInput, PlayRequest
 
 
 def event(*, event_id=None, track_id=None, played_at=None):
@@ -23,6 +25,7 @@ def event(*, event_id=None, track_id=None, played_at=None):
 
 def service(*, producer_results, valid_tracks):
     session = AsyncMock()
+    session.add = MagicMock()
     producer = MagicMock()
     producer.send_many = AsyncMock(return_value=producer_results)
     svc = PlayEventService(session=session, kafka_producer=producer)
@@ -104,3 +107,71 @@ def test_batch_schema_rejects_duplicate_ids_and_bad_clock_values():
         validate_play_event_timestamp(datetime.now(timezone.utc) - timedelta(days=31))
     with pytest.raises(ValueError):
         validate_play_event_timestamp(datetime.now(timezone.utc) + timedelta(minutes=6))
+
+
+async def test_submission_counts_all_inputs_and_commits_before_validation(monkeypatch):
+    queued, duplicate, failed, unknown = event(), event(), event(), event()
+    svc, producer = service(producer_results=[True, False, False],
+                            valid_tracks=[queued.track_id, duplicate.track_id, failed.track_id])
+
+    async def validate(track_ids):
+        svc.session.commit.assert_awaited_once()
+        return {queued.track_id, duplicate.track_id, failed.track_id}
+
+    svc._existing_track_ids.side_effect = validate
+    monkeypatch.setattr("app.core.services.play_event.PlayEventStore.persist_once",
+                        AsyncMock(side_effect=[False, RuntimeError("failed")]))
+    user_id = uuid4()
+    response = await svc.record_batch(user_id, PlayBatchRequest(events=[queued, duplicate, failed, unknown]))
+    assert [r.status for r in response.results] == ["queued", "duplicate", "failed", "rejected"]
+    svc.session.add.assert_called_once()
+    row = svc.session.add.call_args.args[0]
+    assert (row.user_id, row.event_type, row.records_count, row.entity_id) == (
+        user_id, UserActivityType.PLAY_BATCH_SUBMITTED, 4, None,
+    )
+    assert row.occurred_at.utcoffset() == timedelta(0)
+
+
+async def test_all_rejected_submission_is_still_recorded():
+    svc, producer = service(producer_results=[], valid_tracks=[])
+    response = await svc.record_batch(uuid4(), PlayBatchRequest(events=[event()]))
+    assert response.results[0].status == "rejected"
+    svc.session.commit.assert_awaited_once()
+    producer.send_many.assert_not_awaited()
+
+
+async def test_journal_failure_blocks_validation_and_dispatch(monkeypatch):
+    accepted = event()
+    svc, producer = service(producer_results=[True], valid_tracks=[accepted.track_id])
+    svc.session.commit.side_effect = RuntimeError("storage unavailable")
+    persist = AsyncMock()
+    monkeypatch.setattr("app.core.services.play_event.PlayEventStore.persist_once", persist)
+    with pytest.raises(ActivityJournalUnavailableError):
+        await svc.record_batch(uuid4(), PlayBatchRequest(events=[accepted]))
+    svc.session.rollback.assert_awaited_once()
+    svc._existing_track_ids.assert_not_awaited()
+    producer.send_many.assert_not_awaited()
+    persist.assert_not_awaited()
+
+
+async def test_repeated_submission_has_new_journal_id(monkeypatch):
+    accepted = event()
+    svc, _ = service(producer_results=[False], valid_tracks=[accepted.track_id])
+    persist = AsyncMock(side_effect=[True, False])
+    monkeypatch.setattr("app.core.services.play_event.PlayEventStore.persist_once", persist)
+    user_id, payload = uuid4(), PlayBatchRequest(events=[accepted])
+    first = await svc.record_batch(user_id, payload)
+    second = await svc.record_batch(user_id, payload)
+    assert [first.results[0].status, second.results[0].status] == ["persisted", "duplicate"]
+    rows = [call.args[0] for call in svc.session.add.call_args_list]
+    assert len(rows) == 2 and rows[0].id != rows[1].id
+    assert [row.records_count for row in rows] == [1, 1]
+    assert all(call.args[0].event_id == accepted.event_id for call in persist.await_args_list)
+
+
+async def test_legacy_single_play_does_not_create_batch_activity():
+    accepted = event()
+    svc, _ = service(producer_results=[True], valid_tracks=[accepted.track_id])
+    await svc.record(uuid4(), PlayRequest(**accepted.model_dump()))
+    svc.session.add.assert_not_called()
+    svc.session.commit.assert_not_awaited()

@@ -8,5 +8,6 @@ from .tracks import Track
 
 from .playlists import Playlist
 from .users import User
+from .activity import UserActivityEvent, UserActivityType
 
-__all__ = ["SQLModel", "Album", "Track", "Playlist", "User"]
+__all__ = ["SQLModel", "Album", "Track", "Playlist", "User", "UserActivityEvent", "UserActivityType"]

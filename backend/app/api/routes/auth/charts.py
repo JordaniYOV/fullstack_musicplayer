@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.api.deps import CurrentUser, PlayEventServiceDep, SessionDep, RedisDep
 from app.core.services.charts import ChartServiceAsync
+from app.core.services.user_activity import ActivityJournalUnavailableError
 from app.core.services.play_event import (
     PlayEventNotFoundError,
     PlayEventUnavailableError,
@@ -49,9 +50,8 @@ async def process_play_events(
 ) -> PlayBatchResponse:
     try:
         return await play_service.record_batch(user_id=current_user.id, payload=payload)
-    except PlayEventValidationUnavailableError as exc:
-        # Never publish a batch for tracks that could not be validated against
-        # durable catalog storage.
+    except (PlayEventValidationUnavailableError, ActivityJournalUnavailableError) as exc:
+        # Durable submission recording and catalog validation precede dispatch.
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
 @router.post(

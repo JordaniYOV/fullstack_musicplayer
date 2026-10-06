@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from app.api import deps
 from app.api.routes.auth.charts import router
 from app.core.services.play_event import PlayEventValidationUnavailableError
+from app.core.services.user_activity import ActivityJournalUnavailableError
 from app.schemas.play import PlayBatchResponse, PlayEventResult
 
 
@@ -78,3 +79,13 @@ def test_put_playevent_returns_503_when_catalog_validation_is_unavailable():
     with client_for(service) as client:
         response = client.put("/auth/charts/playevent", json=payload())
     assert response.status_code == 503
+
+
+def test_put_playevent_returns_503_when_submission_journal_is_unavailable():
+    service = SimpleNamespace(record_batch=AsyncMock(
+        side_effect=ActivityJournalUnavailableError("Activity journal is temporarily unavailable"),
+    ))
+    with client_for(service) as client:
+        response = client.put("/auth/charts/playevent", json=payload())
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Activity journal is temporarily unavailable"

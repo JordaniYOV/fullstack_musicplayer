@@ -1,0 +1,321 @@
+"filename", "language", "JSON", "Markdown", "JSON with Comments", "JavaScript", "Ignore", "Log", "Python", "YAML", "Docker", "Dotenv", "TypeScript", "PostCSS", "JavaScript JSX", "Ini", "TypeScript JSX", "HTML", "Diff", "XML", "comment", "blank", "total"
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\AGENTS.md", "Markdown", 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 20
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\README.md", "Markdown", 0, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 74
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\agents\js-expert.md", "Markdown", 0, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 60
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\agents\orchestrator.md", "Markdown", 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 79
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\agents\python-expert.md", "Markdown", 0, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 63
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\opencode.json", "JSON", 43, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 43
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-17-connect-audio-to-ui.md", "Markdown", 0, 148, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 178
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-25-queue-fix-seek-animation.md", "Markdown", 0, 168, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 194
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-25-queue-shuffle-repeat.md", "Markdown", 0, 151, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 191
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-25-unified-player-volume-seek.md", "Markdown", 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 28
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-26-frontend-proactive-token-refresh.md", "Markdown", 0, 57, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 64
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-26-liked-songs.md", "Markdown", 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 41
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-26-refresh-token-rotation.md", "Markdown", 0, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 59
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-28-drop-istrackliked.md", "Markdown", 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 31
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-28-like-unlike-ui.md", "Markdown", 0, 49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 56
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-28-liked-songs-real-data.md", "Markdown", 0, 39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 45
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-29-fix-like-missing-greenlet.md", "Markdown", 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 52
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-08-29-library-tables-refactor.md", "Markdown", 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 87
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-09-04-trending-block-fields.md", "Markdown", 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 55
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-09-05-album-cover-loading.md", "Markdown", 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 50
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-09-05-player-state-integration.md", "Markdown", 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 32
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\2026-09-08-creator-login-request-modals.md", "Markdown", 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 84
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\audio-engine.md", "Markdown", 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 94
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\auth-cookie-refresh.md", "Markdown", 0, 89, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 108
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\auth-frontend.md", "Markdown", 0, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 138
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\fix-preexisting-bugs.md", "Markdown", 0, 87, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 105
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\redesign-aurora-glass.md", "Markdown", 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 50
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\.opencode\plans\upload-avatar.md", "Markdown", 0, 92, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 109
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\AGENTS.md", "Markdown", 0, 359, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 226, 585
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\.dockerignore", "Ignore", 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\Dockerfile", "Docker", 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 11
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic.ini", "Ini", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 0, 0, 0, 0, 2, 26, 148
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\env.py", "Python", 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 19, 99
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\094bc7fe5bce_rework_some_models.py", "Python", 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 56
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\0bca22738459_remake_album_model.py", "Python", 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 48
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\216fdf50b18d_update_some_models_for_cascade_delete.py", "Python", 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 35
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\237b39dfc604_create_table.py", "Python", 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 36
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\2ec5d7693b0d_all_tables.py", "Python", 0, 0, 0, 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 97
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\2f458f0ee761_add_pg_trgm_indexes_for_search.py", "Python", 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 10, 67
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\34dd1c284bf2_year_release.py", "Python", 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 35
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\35ad0550dace_rework_track_s_models.py", "Python", 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 49
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\3c141d0d3f8d_remade_dailytop.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\3ea92d8ba0c3_track_quality_links_could_be_none_now.py", "Python", 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 38
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\407eaca17d2b_change_total_plays_to_biginteger.py", "Python", 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 12, 59
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\470e7c724d70_fix_userrole_enum.py", "Python", 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 39
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\4bd0b9f53b35_rework_track.py", "Python", 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 40
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\4d50e7d75948_add_follow_to_user_table.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\50ead24fb310_remove_foreign_ey_in_track_qualiry_.py", "Python", 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 43
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\51137bc2e330_update_user_model.py", "Python", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 38
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\51effcea4752_add_new_table_for_liked_tracks.py", "Python", 0, 0, 0, 0, 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 50
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\59a7b00a3546_updated_track_model.py", "Python", 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 47
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\65717028668c_explic.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\666ca11e22ba_update_album_s_relethionship.py", "Python", 0, 0, 0, 0, 0, 0, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 135
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\682dc78b0bbb_cascade_delete_true_to_album_.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\70d92eeb6219_add_field_own_tracks_in_creator_profile_.py", "Python", 0, 0, 0, 0, 0, 0, 49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 71
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\72ffca6050df_add_tracks_qualities.py", "Python", 0, 0, 0, 0, 0, 0, 47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 68
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\81cea84f9a7e_add_popularalbums_model.py", "Python", 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 8, 49
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\84a71b7e9b41_remove_artist_table_instead_add_artist_.py", "Python", 0, 0, 0, 0, 0, 0, 105, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 127
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\869c94aaaf7c_update_album_now_play_count_default_0.py", "Python", 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 35
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\890aa61c33b3_add_new_table_for_albums_cover.py", "Python", 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 45
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\8cbb7b05bea5_add_added_count_to_album_table.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\9755a84f6ccc_change_artist_attr_to_creator_in_some_.py", "Python", 0, 0, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 99
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\994ba40f5279_cover_id_for_album.py", "Python", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 39
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\9db683dce95b_rework_album_model.py", "Python", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 39
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\a326f11d46bd_add_user_avatar.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\add_role_to_user.py", "Python", 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 10, 42
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\b7cff8c821df_add_popu.py", "Python", 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 41
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\c609986615af_album_id_is_coul_be_none.py", "Python", 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 37
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\cd019b7018ce_album_dfdffk.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\d4a3701e5b01_cascade_delete_now_in_one_side_of_one_.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\d88d31900533_add_table_creator_profilerequest.py", "Python", 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 52
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\da93e9f39791_update_tracks_model.py", "Python", 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 35
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\db8bc4eae6f6_remade_dailytop_charte_date_now_is_date_.py", "Python", 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 39
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\e1e3a8edcd94_updated_track_model.py", "Python", 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 37
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\e85d4d3aef15_update_album.py", "Python", 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 39
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\eb6419b108f1_update_track.py", "Python", 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\f0fb2dc8b92a_add_two_many_to_many_tables.py", "Python", 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 7, 57
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\fa1e110058a3_genre_added_to_track_model.py", "Python", 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 38
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\fbf514c0a08f_update_artist.py", "Python", 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 41
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\ffad0440f728_ondelete_cascade_in_track.py", "Python", 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 8, 35
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\alembic\versions\fix_userrole_case.py", "Python", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 8, 37
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app.log", "Log", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 15
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\deps.py", "Python", 0, 0, 0, 0, 0, 0, 134, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 31, 188
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\admin\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 18
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\admin\album.py", "Python", 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 6, 36
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\admin\creator.py", "Python", 0, 0, 0, 0, 0, 0, 49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 12, 64
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\admin\health.py", "Python", 0, 0, 0, 0, 0, 0, 119, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 27, 181
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\admin\track.py", "Python", 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 13, 60
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 21
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\album.py", "Python", 0, 0, 0, 0, 0, 0, 118, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 19, 153
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\charts.py", "Python", 0, 0, 0, 0, 0, 0, 153, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 16, 183
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\creator.py", "Python", 0, 0, 0, 0, 0, 0, 157, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 23, 192
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\library.py", "Python", 0, 0, 0, 0, 0, 0, 239, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 37, 297
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\playlists.py", "Python", 0, 0, 0, 0, 0, 0, 185, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 30, 245
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\track.py", "Python", 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 22, 126
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\auth\user.py", "Python", 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 17, 114
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\creator\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 14
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\creator\album.py", "Python", 0, 0, 0, 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 15, 98
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\creator\profile.py", "Python", 0, 0, 0, 0, 0, 0, 88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 21, 117
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\open\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 13
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\open\login.py", "Python", 0, 0, 0, 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 18, 103
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\open\registration.py", "Python", 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 30
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\routes\open\search.py", "Python", 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 7, 70
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\api\utils.py", "Python", 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 36
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\celery_app.py", "Python", 0, 0, 0, 0, 0, 0, 47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 56
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\config.py", "Python", 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 10, 48
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\db.py", "Python", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 26
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\errors.py", "Python", 0, 0, 0, 0, 0, 0, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 22, 121
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\kafka\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\kafka\consumer.py", "Python", 0, 0, 0, 0, 0, 0, 402, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 53, 488
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\kafka\handlers.py", "Python", 0, 0, 0, 0, 0, 0, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 8, 71
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\kafka\producer.py", "Python", 0, 0, 0, 0, 0, 0, 316, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 35, 388
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\kafka\schemas.py", "Python", 0, 0, 0, 0, 0, 0, 81, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 25, 137
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\kafka\topics.py", "Python", 0, 0, 0, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 20, 176
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\middlewares\logging.py", "Python", 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 18, 115
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\middlewares\rate_limiting.py", "Python", 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 19, 79
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\redis\cache_chart.py", "Python", 0, 0, 0, 0, 0, 0, 129, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 28, 178
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\redis\redis.py", "Python", 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 10, 47
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\redis\track_manager.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 129, 54, 183
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\security.py", "Python", 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 19, 121
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\aggregation.py", "Python", 0, 0, 0, 0, 0, 0, 277, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 48, 342
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\album.py", "Python", 0, 0, 0, 0, 0, 0, 95, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 21, 119
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\charts.py", "Python", 0, 0, 0, 0, 0, 0, 540, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 105, 690
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\creator.py", "Python", 0, 0, 0, 0, 0, 0, 148, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 16, 169
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\creator_request.py", "Python", 0, 0, 0, 0, 0, 0, 174, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 26, 209
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\like.py", "Python", 0, 0, 0, 0, 0, 0, 299, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 58, 405
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\play_event.py", "Python", 0, 0, 0, 0, 0, 0, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 34, 286
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\play_event_store.py", "Python", 0, 0, 0, 0, 0, 0, 95, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 20, 127
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\playlist.py", "Python", 0, 0, 0, 0, 0, 0, 310, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 55, 42, 407
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\role_scope.py", "Python", 0, 0, 0, 0, 0, 0, 120, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 21, 151
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\search.py", "Python", 0, 0, 0, 0, 0, 0, 183, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 24, 250
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\track.py", "Python", 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 9, 64
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\utils\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\utils\cursor_pagination.py", "Python", 0, 0, 0, 0, 0, 0, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 15, 80
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\core\services\utils\decorators.py", "Python", 0, 0, 0, 0, 0, 0, 130, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 28, 169
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\crud\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\crud\creator.py", "Python", 0, 0, 0, 0, 0, 0, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 13, 74
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\crud\creator_request.py", "Python", 0, 0, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 12, 94
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\crud\track.py", "Python", 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 18, 97
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\crud\user.py", "Python", 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 71
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\crud\utils.py", "Python", 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 14, 35
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\logging_config.py", "Python", 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 17, 86
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\main.py", "Python", 0, 0, 0, 0, 0, 0, 186, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 44, 247
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\models\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 12
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\models\albums.py", "Python", 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 13, 62
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\models\creator.py", "Python", 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 62
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\models\playlists.py", "Python", 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 11, 51
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\models\token.py", "Python", 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 15
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\models\tracks.py", "Python", 0, 0, 0, 0, 0, 0, 131, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 158
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\models\users.py", "Python", 0, 0, 0, 0, 0, 0, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 20, 88
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\schemas\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\schemas\creator.py", "Python", 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 12, 74
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\schemas\play.py", "Python", 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 31, 108
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\schemas\playlist.py", "Python", 0, 0, 0, 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 17, 66
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\schemas\search.py", "Python", 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 13, 68
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\schemas\token.py", "Python", 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 19
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\schemas\user.py", "Python", 0, 0, 0, 0, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 22, 89
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\tasks\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\app\tasks\update_popular_tracks.py", "Python", 0, 0, 0, 0, 0, 0, 167, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 52, 254
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\conf.env", "Dotenv", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\docker-compose.yaml", "YAML", 0, 0, 0, 0, 0, 0, 0, 157, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 13, 181
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\docs\admin_creator_requests.md", "Markdown", 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 43
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\docs\play-events.md", "Markdown", 0, 103, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 125
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\p.py", "Python", 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 18
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\pytest.ini", "Ini", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 3
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\admin_creator\conftest.py", "Python", 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 2, 11
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\admin_creator\test_workflow.py", "Python", 0, 0, 0, 0, 0, 0, 199, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 238
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\api\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\api\routes\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\api\routes\test_health.py", "Python", 0, 0, 0, 0, 0, 0, 223, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58, 69, 350
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\api\routes\test_library.py", "Python", 0, 0, 0, 0, 0, 0, 213, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 77, 311
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\api\routes\test_playlists.py", "Python", 0, 0, 0, 0, 0, 0, 264, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 96, 389
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\api\routes\test_search.py", "Python", 0, 0, 0, 0, 0, 0, 158, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 66, 240
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\api\routes\test_tracks.py", "Python", 0, 0, 0, 0, 0, 0, 81, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 25, 116
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\conftest.py", "Python", 0, 0, 0, 0, 0, 0, 335, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 52, 74, 461
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\middleware.py\test_logging.py", "Python", 0, 0, 0, 0, 0, 0, 129, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 61, 220
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\performance\README.md", "Markdown", 0, 44, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 57
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\performance\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\performance\conftest.py", "Python", 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9, 25
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\performance\db.py", "Python", 0, 0, 0, 0, 0, 0, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9, 48
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\performance\locustfile.py", "Python", 0, 0, 0, 0, 0, 0, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 15, 135
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\performance\test_performance.py", "Python", 0, 0, 0, 0, 0, 0, 177, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 43, 221
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\performance\utils.py", "Python", 0, 0, 0, 0, 0, 0, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 11, 49
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\conftest.py", "Python", 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 4, 16
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\test_batch_service.py", "Python", 0, 0, 0, 0, 0, 0, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 26, 107
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\test_consumer_delivery.py", "Python", 0, 0, 0, 0, 0, 0, 49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 69
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\test_handler_persistence.py", "Python", 0, 0, 0, 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8, 47
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\test_playevent_api.py", "Python", 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 81
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\test_postgres.py", "Python", 0, 0, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 22, 105
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\test_producer_batch.py", "Python", 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 18, 63
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\play_events\test_store_transactions.py", "Python", 0, 0, 0, 0, 0, 0, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 77
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\kafka\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\kafka\test_consumer.py", "Python", 0, 0, 0, 0, 0, 0, 162, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 70, 251
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\kafka\test_handlers.py", "Python", 0, 0, 0, 0, 0, 0, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 37, 159
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\kafka\test_play_event_kafka.py", "Python", 0, 0, 0, 0, 0, 0, 91, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 34, 139
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\kafka\test_producer.py", "Python", 0, 0, 0, 0, 0, 0, 132, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 60, 221
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\kafka\test_schemas.py", "Python", 0, 0, 0, 0, 0, 0, 158, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 41, 213
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\kafka\test_topics.py", "Python", 0, 0, 0, 0, 0, 0, 118, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 52, 192
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_aggregation.py", "Python", 0, 0, 0, 0, 0, 0, 488, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 57, 547
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_cache_async.py", "Python", 0, 0, 0, 0, 0, 0, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 19, 60
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_cache_sync.py", "Python", 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 21, 70
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_charts_async.py", "Python", 0, 0, 0, 0, 0, 0, 86, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 22, 113
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_like.py", "Python", 0, 0, 0, 0, 0, 0, 346, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 134, 516
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_play_event.py", "Python", 0, 0, 0, 0, 0, 0, 141, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 66, 246
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_playlist.py", "Python", 0, 0, 0, 0, 0, 0, 218, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 91, 331
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\services\test_search.py", "Python", 0, 0, 0, 0, 0, 0, 159, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 71, 253
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\utils\__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\utils\track.py", "Python", 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 10
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\utils\user.py", "Python", 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 39
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\backend\tests\utils\utils.py", "Python", 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 14
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\README.md", "Markdown", 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 13
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\8bit-changes.patch", "Diff", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 302, 0, 0, 15, 317
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\README.md", "Markdown", 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 23
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\components\ui\page-components\button.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 1, 2, 37
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\components\ui\page-components\now-playing.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 256, 0, 0, 0, 0, 0, 19, 23, 298
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\components\ui\page-components\topartistsphotos.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58, 0, 0, 0, 0, 0, 0, 6, 64
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\components\ui\song-control\playbutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 3, 30
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\main.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 0, 6, 4, 45
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\pages\auth.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 143, 0, 0, 0, 0, 0, 1, 17, 161
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\pages\settings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 262, 0, 0, 0, 0, 0, 2, 21, 285
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\sidebar.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 149, 0, 0, 0, 0, 0, 27, 17, 193
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\another_design\frontend\src\styles\8bit.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 291, 0, 0, 0, 0, 0, 0, 4, 10, 305
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\eslint.config.js", "JavaScript", 0, 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 31
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\index.html", "HTML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 1, 14
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\package-lock.json", "JSON", 3586, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3587
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\package.json", "JSON", 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 37
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\Followers.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\Home.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\Music.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\Plays.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 1, 8
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\add.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\bell.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\folder1.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\folder2.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 5
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\liked.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\logo.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 1, 2, 20
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\prev-next.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 5
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\profilelogo.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 5
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\profilelogo2.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 5
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\random.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 1, 9
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\repeat.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 5
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\search.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 1, 14
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\settings.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 5
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\share.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 5
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\star.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 4
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\public\images\volume.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 1, 7
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\App.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 3, 44
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\AlbumCover.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 74, 0, 0, 0, 9, 9, 92
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\TrackList.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 118, 0, 0, 0, 11, 15, 144
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\album-detail.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 6, 8, 86
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\albums.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 67, 0, 0, 0, 0, 0, 5, 6, 78
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\button.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 0, 0, 0, 0, 0, 1, 23
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\creator-login-modal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 6, 7, 77
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\creator-profile.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 194, 0, 0, 0, 0, 0, 13, 18, 225
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\creator-request-modal.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 130, 0, 0, 0, 0, 0, 4, 13, 147
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\now-playing.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 240, 0, 0, 0, 0, 0, 19, 23, 282
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\songs.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 84, 0, 0, 0, 0, 0, 11, 6, 101
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\topartists.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 2, 6, 61
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\topartistsphotos.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 85, 0, 0, 0, 0, 0, 3, 9, 97
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\page-components\toplist.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 195, 0, 0, 0, 0, 0, 10, 13, 218
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\addbutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\likebutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 11, 8, 119
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\playbutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 3, 29
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\prevnextbutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 1, 9
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\randombutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 1, 17
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\repeatbutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 1, 1, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\seemorebutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 1, 10
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\sharebutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 1, 11
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\components\ui\song-control\volumebutton.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 8, 9, 77
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\context\AudioPlayerContext.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 514, 0, 0, 0, 75, 85, 674
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\context\AuthContext.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 202, 0, 0, 0, 12, 20, 234
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\context\DataCacheContext.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 10, 12, 81
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\core.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 104, 0, 0, 0, 0, 0, 4, 9, 117
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\hooks\useAlbum.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 56, 0, 0, 0, 0, 0, 0, 0, 18, 7, 81
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\hooks\useArtist.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 7, 3, 38
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\hooks\useAudioPlayer.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 5, 4, 45
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\hooks\useLikedTracks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 79, 0, 0, 0, 0, 0, 0, 0, 18, 9, 106
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\hooks\useTrack.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 8, 3, 45
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\hooks\useTrendingTracks.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 16, 6, 102
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\info.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 135, 0, 0, 0, 0, 0, 0, 7, 142
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\lib\constants.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 28, 14, 81
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\lib\db.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 143, 0, 0, 0, 0, 0, 0, 0, 24, 15, 182
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\lib\http.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 9, 5, 35
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\lib\mediaCache.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 0, 0, 0, 0, 0, 0, 0, 39, 18, 168
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\lib\playEvents.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 81, 0, 0, 0, 0, 0, 0, 0, 13, 15, 109
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\lib\queryClient.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 10, 6, 55
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\lib\uiPreferences.js", "JavaScript", 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 16
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\main.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 0, 6, 4, 45
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\pages\auth.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 143, 0, 0, 0, 0, 0, 1, 17, 161
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\pages\home.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 189, 0, 0, 0, 0, 0, 9, 14, 212
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\pages\profile.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 162, 0, 0, 0, 0, 0, 6, 11, 179
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\pages\settings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 265, 0, 0, 0, 0, 0, 2, 21, 288
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\services\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 160, 0, 0, 0, 0, 0, 0, 0, 1, 27, 188
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\services\authService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 226, 0, 0, 0, 0, 0, 0, 0, 23, 34, 283
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\services\creatorApi.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 0, 0, 0, 0, 0, 13, 16, 118
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\sidebar.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 3, 65
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\stores\musicStore.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 22, 12, 133
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\stores\playerStore.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 134, 0, 0, 0, 0, 0, 0, 0, 18, 16, 168
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\stores\userStore.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 98, 0, 0, 0, 0, 0, 0, 0, 16, 16, 130
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\styles\auth.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 193, 0, 0, 0, 0, 0, 0, 0, 27, 220
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\styles\design.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 382, 0, 0, 0, 0, 0, 0, 3, 3, 388
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\styles\settings.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 499, 0, 0, 0, 0, 0, 0, 14, 80, 593
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\styles\songcontrol.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 3
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\styles\styles.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2010, 0, 0, 0, 0, 0, 0, 118, 327, 2455
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\styles\tokens.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 14, 10, 57
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\sw.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 117, 0, 0, 0, 0, 0, 0, 0, 41, 29, 187
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\types\api.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58, 0, 0, 0, 0, 0, 0, 0, 6, 9, 73
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\types\audio.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 8, 5, 51
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\src\types\entities.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 35, 11, 124
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\tests\uiPreferences.test.mjs", "JavaScript", 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 33
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\tsconfig.json", "JSON with Comments", 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21
+"c:\Users\Timur\myprojects\web-projects\fullstack_musicplayer\frontend\vite.config.js", "JavaScript", 0, 0, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 25
+"Total", "-", 3665, 2355, 21, 87, 2, 0, 13402, 157, 6, 4, 1805, 3408, 3575, 122, 1006, 13, 302, 103, 3076, 5412, 38521

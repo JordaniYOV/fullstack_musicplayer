@@ -7,6 +7,7 @@ from app.models.tracks import *
 from app.models.users import *
 from app.models.token import *
 from app.models.creator import *
+from app.models.activity import UserActivityEvent
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 

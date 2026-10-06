@@ -10,7 +10,7 @@ Spotify equivalents
 
 import uuid
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import select, update, delete, func
 from sqlalchemy.orm import selectinload
@@ -23,6 +23,8 @@ from app.models.creator import CreatorUserLike
 from app.crud.track import get_track_by_id
 from app.crud.creator import get_creator_by_id
 from app.core.errors import NotLiked, NotSaved, NotFollowing
+from app.core.services.user_activity import UserActivityService
+from app.models.activity import UserActivityType
 
 from app.logging_config import get_logger
 from app.core.services.utils.cursor_pagination import cursor_paginate
@@ -33,6 +35,17 @@ logger = get_logger("app.core.services.like", service="LikeSerice", engine="psyc
 class LikeService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def _commit_activity(
+        self, user_id: uuid.UUID, event_type: UserActivityType, entity_id: uuid.UUID,
+    ) -> None:
+        # Association, counter and journal must either all commit or all roll back.
+        UserActivityService(self.session).add(user_id, event_type, entity_id=entity_id)
+        try:
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
 
     # Track likes
 
@@ -60,7 +73,7 @@ class LikeService:
         if existing.scalar_one_or_none() is not None:
             raise ValueError(f"Track {track_id} is already liked by user {user_id}")
 
-        user_liked = UserLikedTrack(user_id=user_id, track_id=track_id)
+        user_liked = UserLikedTrack(user_id=user_id, track_id=track_id, added_at=datetime.now(timezone.utc))
         self.session.add(user_liked)
 
         await self.session.execute(
@@ -68,7 +81,7 @@ class LikeService:
             .where(Track.id == track_id)
             .values(likes=Track.likes + 1)
         )
-        await self.session.commit()
+        await self._commit_activity(user_id, UserActivityType.TRACK_LIKED, track_id)
 
         logger.info(
             "track_liked",
@@ -103,7 +116,7 @@ class LikeService:
             .where(Track.id == track_id)
             .values(likes=func.greatest(Track.likes - 1, 0 ))
         )
-        await self.session.commit()
+        await self._commit_activity(user_id, UserActivityType.TRACK_UNLIKED, track_id)
 
         logger.info(
             "track_unliked",
@@ -194,14 +207,14 @@ class LikeService:
         if existing.scalar_one_or_none() is not None:
             raise ValueError(f"Album {album_id} is already saved by user {user_id}")
 
-        self.session.add(AlbumUserLike(user_id=user_id, album_id=album_id))
+        self.session.add(AlbumUserLike(user_id=user_id, album_id=album_id, added_at=datetime.now(timezone.utc)))
 
         await self.session.execute(
             update(Album)
             .where(Album.id == album_id)
             .values(added_count=Album.added_count + 1)
         )
-        await self.session.commit()
+        await self._commit_activity(user_id, UserActivityType.ALBUM_SAVED, album_id)
 
         logger.info(
             "album_added",
@@ -240,7 +253,7 @@ class LikeService:
             .where(Album.id == album_id)
             .values(added_count=func.greatest(Album.added_count - 1, 0))
         )
-        await self.session.commit()
+        await self._commit_activity(user_id, UserActivityType.ALBUM_UNSAVED, album_id)
 
         logger.info(
             "album_unsaved",
@@ -314,14 +327,14 @@ class LikeService:
         if existing.scalar_one_or_none() is not None:
             raise ValueError(f"Creator {creator_id} is already followed by user {user_id}")
 
-        self.session.add(CreatorUserLike(user_id=user_id, creator_id=creator_id))
+        self.session.add(CreatorUserLike(user_id=user_id, creator_id=creator_id, added_at=datetime.now(timezone.utc)))
 
         await self.session.execute(
             update(CreatorProfile)
             .where(CreatorProfile.id == creator_id)
             .values(followers=CreatorProfile.followers + 1)
         )
-        await self.session.commit()
+        await self._commit_activity(user_id, UserActivityType.CREATOR_FOLLOWED, creator_id)
 
         logger.info(
             "creator_followed",
@@ -358,7 +371,7 @@ class LikeService:
             .where(CreatorProfile.id == creator_id)
             .values(followers=func.greatest(CreatorProfile.followers - 1, 0))
         )
-        await self.session.commit()
+        await self._commit_activity(user_id, UserActivityType.CREATOR_UNFOLLOWED, creator_id)
 
         logger.info(
             "creator_unfollowed",

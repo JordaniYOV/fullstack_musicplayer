@@ -11,6 +11,7 @@ from app.core.kafka.producer import KafkaRecord
 from app.core.kafka.schemas import MAX_PLAY_EVENT_AGE, PlayEventMessage, validate_play_event_timestamp
 from app.core.kafka.topics import PLAY_EVENTS_RETENTION, TOPIC_PLAY_EVENTS
 from app.core.services.play_event_store import PermanentPlayEventError, PlayEventStore
+from app.core.services.user_activity import UserActivityService
 from app.logging_config import get_logger
 from app.models.tracks import PlayEvent, Track
 from app.schemas.play import (
@@ -68,6 +69,12 @@ class PlayEventService:
         payload: PlayBatchRequest,
     ) -> PlayBatchResponse:
         """Accept a batch and return one disposition per input, in order."""
+        await UserActivityService(self.session).record_batch_submission(user_id, len(payload.events))
+        return await self._process_batch(user_id, payload)
+
+    async def _process_batch(
+        self, user_id: uuid.UUID, payload: PlayBatchRequest,
+    ) -> PlayBatchResponse:
         messages: list[PlayEventMessage | None] = []
         results: list[PlayEventResult | None] = []
 
@@ -126,7 +133,8 @@ class PlayEventService:
                 )
             ]
         )
-        result = (await self.record_batch(user_id, batch)).results[0]
+        # Single plays remain only in PlayEvent; they are not batch submissions.
+        result = (await self._process_batch(user_id, batch)).results[0]
 
         if result.status == "failed":
             raise PlayEventUnavailableError(result.error or "Play event could not be recorded")

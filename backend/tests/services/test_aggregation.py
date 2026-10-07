@@ -7,13 +7,14 @@ from uuid import uuid4
 
 from celery.exceptions import Retry
 from redis.exceptions import ConnectionError as RedisConnectionError
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlmodel import Session, create_engine
 
 from app.core.services.aggregation import AggregationService
 from app.core.services.charts import ChartServiceAsync
 from app.core.redis.cache_chart import ChartCacheServiceSync
 from app.core.redis import redis as redis_module
+from app.models.activity_charts import ActivityChartSnapshot
 from app.models.albums import Album
 from app.models.tracks import DailyTop, MonthlyTop, PlayEvent, Track, WeeklyTop
 from app.tasks import update_popular_tracks as tasks
@@ -34,10 +35,22 @@ class AggregationTimezoneTests(TestCase):
         self.engine = create_engine("sqlite://")
         PlayEvent.__table__.create(self.engine)
         DailyTop.__table__.create(self.engine)
+        ActivityChartSnapshot.__table__.create(self.engine)
+        Track.__table__.create(self.engine)
         self.session = Session(self.engine)
         self.addCleanup(self.engine.dispose)
         self.addCleanup(self.session.close)
         self.service = AggregationService(self.session)
+
+        @event.listens_for(self.session, "before_flush")
+        def ensure_event_tracks(session, *_):
+            identifiers = set(session.execute(select(Track.id)).scalars().all())
+            identifiers.update(row.id for row in session.new if isinstance(row, Track))
+            for row in list(session.new):
+                if isinstance(row, PlayEvent) and row.track_id not in identifiers:
+                    session.add(Track(id=row.track_id, title="Track", creator="Artist", genre="Rock",
+                                      duration_sec=60, creator_id=uuid4(), created_at=row.played_at))
+                    identifiers.add(row.track_id)
 
     def test_daily_window_includes_start_and_excludes_next_day(self):
         target = date(2026, 10, 1)
@@ -64,7 +77,7 @@ class AggregationTimezoneTests(TestCase):
         self.assertEqual(chart.play_count, 2)
         self.assertEqual(chart.unique_listeners, 1)
 
-    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.base.datetime", FrozenDatetime)
     def test_default_daily_date_is_today_in_utc(self):
         track_id = uuid4()
         self.session.add(DailyTop(
@@ -82,7 +95,7 @@ class AggregationTimezoneTests(TestCase):
         ).scalar_one()
         self.assertEqual(chart.play_count, 1)
 
-    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.base.datetime", FrozenDatetime)
     def test_cleanup_keeps_events_at_and_after_utc_cutoff(self):
         cutoff = FrozenDatetime.now(timezone.utc) - timedelta(days=30)
         for played_at in (cutoff - timedelta(seconds=1), cutoff, cutoff + timedelta(seconds=1)):
@@ -96,7 +109,6 @@ class AggregationTimezoneTests(TestCase):
         self.assertEqual(len(remaining), 2)
 
     def test_daily_task_aggregates_new_track_and_serializes_cache(self):
-        Track.__table__.create(self.engine)
         Album.__table__.create(self.engine)
         album = Album(
             album_name="Test album", creator_name="Test artist",
@@ -120,7 +132,7 @@ class AggregationTimezoneTests(TestCase):
             patch.object(tasks, "Session") as session_factory,
             patch.object(tasks, "get_sync_redis", return_value=redis),
             patch.object(tasks, "datetime", FrozenDatetime),
-            patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
+            patch("app.core.services.aggregation.base.datetime", FrozenDatetime),
         ):
             session_factory.return_value.__enter__.return_value = self.session
             result = tasks.aggregate_daily_task.run()
@@ -213,7 +225,7 @@ class DailyTaskDateTests(TestCase):
 class PeriodAggregationTests(TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite://")
-        for model in (DailyTop, WeeklyTop, MonthlyTop, Track, Album):
+        for model in (DailyTop, WeeklyTop, MonthlyTop, Track, Album, PlayEvent, ActivityChartSnapshot):
             model.__table__.create(self.engine)
         self.session = Session(self.engine)
         self.addCleanup(self.engine.dispose)
@@ -227,21 +239,25 @@ class PeriodAggregationTests(TestCase):
         self.session.commit()
 
     def check_period_task(self, kind, period, start, end, task_argument):
-        sample_end = min(end, FrozenDatetime.instant.date()) if start <= FrozenDatetime.instant.date() else end
+        instant = (datetime.combine(end + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+                   if start > FrozenDatetime.instant.date() else FrozenDatetime.instant)
+        sample_end = min(end, instant.date())
         for chart_date, plays in (
             (start - timedelta(days=1), 100), (start, 2),
             (sample_end, 3), (end + timedelta(days=1), 100),
         ):
-            self.session.add(DailyTop(
-                chart_date=chart_date, track_id=self.track.id,
-                play_count=plays, unique_listeners=plays, rank_position=1,
-            ))
+            for _ in range(plays):
+                self.session.add(PlayEvent(
+                    track_id=self.track.id, user_id=uuid4(),
+                    played_at=datetime.combine(chart_date, datetime.min.time(), tzinfo=timezone.utc),
+                ))
         self.session.commit()
         redis = MagicMock()
         with (
             patch.object(tasks, "Session") as session_factory,
             patch.object(tasks, "get_sync_redis", return_value=redis),
-            patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
+            patch.object(FrozenDatetime, "instant", instant),
+            patch("app.core.services.aggregation.base.datetime", FrozenDatetime),
         ):
             session_factory.return_value.__enter__.return_value = self.session
             result = getattr(tasks, f"aggregate_{kind}_task").run(task_argument)
@@ -286,7 +302,7 @@ class PeriodAggregationTests(TestCase):
                 self.subTest(kind=kind),
                 patch.object(tasks, "Session") as session_factory,
                 patch.object(tasks, "get_sync_redis", return_value=MagicMock()) as redis_factory,
-                patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
+                patch("app.core.services.aggregation.base.datetime", FrozenDatetime),
             ):
                 session_factory.return_value.__enter__.return_value = self.session
                 result = getattr(tasks, f"aggregate_{kind}_task").run()
@@ -295,11 +311,11 @@ class PeriodAggregationTests(TestCase):
                 self.assertEqual(cached["period"], period)
                 self.assertEqual(cached["entries"], [])
 
-    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.base.datetime", FrozenDatetime)
     def test_services_use_current_period_when_called_without_arguments(self):
-        self.session.add(DailyTop(
-            chart_date=date(2026, 10, 2), track_id=self.track.id,
-            play_count=2, unique_listeners=1, rank_position=1,
+        self.session.add(PlayEvent(
+            track_id=self.track.id, user_id=uuid4(),
+            played_at=datetime(2026, 10, 2, 12, tzinfo=timezone.utc),
         ))
         self.session.commit()
         service = AggregationService(self.session)
@@ -309,11 +325,9 @@ class PeriodAggregationTests(TestCase):
         self.assertEqual(self.session.execute(select(MonthlyTop)).scalar_one().year_month, "2026-10")
 
     def test_hourly_refresh_updates_today_before_week_and_month_without_duplicates(self):
-        PlayEvent.__table__.create(self.engine)
-        self.session.add(DailyTop(
-            chart_date=date(2026, 10, 1), track_id=self.track.id,
-            play_count=7, unique_listeners=1, rank_position=1,
-        ))
+        for _ in range(7):
+            self.session.add(PlayEvent(track_id=self.track.id, user_id=uuid4(),
+                                      played_at=datetime(2026, 10, 1, 12, tzinfo=timezone.utc)))
         for played_at in (
             datetime(2026, 10, 2, 12, tzinfo=timezone.utc),
             datetime(2026, 10, 2, 13, tzinfo=timezone.utc),
@@ -340,13 +354,13 @@ class PeriodAggregationTests(TestCase):
         self.assertEqual([chart["total_plays"] for chart in cached], [2, 9, 9] * 2)
 
     def test_nightly_finalization_updates_completed_day_before_week_and_month(self):
-        PlayEvent.__table__.create(self.engine)
         instant = datetime(2026, 6, 1, 0, 5, tzinfo=timezone.utc)
-        for day, plays in ((date(2026, 5, 1), 5), (date(2026, 5, 25), 3), (date(2026, 5, 31), 999)):
-            self.session.add(DailyTop(
-                chart_date=day, track_id=self.track.id, play_count=plays,
-                unique_listeners=1, rank_position=1,
-            ))
+        for day, plays in ((date(2026, 5, 1), 5), (date(2026, 5, 25), 3)):
+            for _ in range(plays):
+                self.session.add(PlayEvent(
+                    track_id=self.track.id, user_id=uuid4(),
+                    played_at=datetime.combine(day, datetime.min.time(), tzinfo=timezone.utc),
+                ))
         for played_at in (
             datetime(2026, 5, 31, 12, tzinfo=timezone.utc),
             datetime(2026, 5, 31, 23, 59, tzinfo=timezone.utc),
@@ -440,7 +454,7 @@ class SyncRedisInitializationTests(TestCase):
 
 
 class PeriodResolutionTests(TestCase):
-    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.base.datetime", FrozenDatetime)
     def test_previous_periods_on_sunday_and_at_year_boundary(self):
         for instant, week, month in (
             (datetime(2026, 10, 4, 12, tzinfo=timezone.utc), "2026-W38", "2026-09"),
@@ -506,7 +520,7 @@ class CurrentChartReadTests(IsolatedAsyncioTestCase):
         } for rank, plays in ((1, 5), (2, 3))]
         with (
             patch("app.core.services.charts.datetime", FrozenDatetime),
-            patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
+            patch("app.core.services.aggregation.base.datetime", FrozenDatetime),
         ):
             for kind, period in (("daily", date(2026, 10, 2)), ("weekly", "2026-W39"), ("monthly", "2026-10")):
                 with self.subTest(kind=kind):

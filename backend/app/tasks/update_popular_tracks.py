@@ -5,6 +5,8 @@ from sqlmodel import Session
 
 from app.celery_app import celery_app
 from app.core.services.aggregation import AggregationService
+from app.core.services.aggregation.base import AggregationValidationError
+from app.core.services.aggregation.charts import PLAY_EVENT_RETENTION_DAYS
 from app.core.services.charts import ChartServiceSync
 from app.core.redis.redis import get_sync_redis
 from app.core.redis.cache_chart import ChartCacheServiceSync
@@ -55,7 +57,7 @@ def _refresh_charts(periods: list[tuple[str, date | str]], as_of: datetime) -> d
             if kind == "daily":
                 count = aggregation.aggregate_daily(period, as_of=as_of)
             else:
-                count = getattr(aggregation, f"aggregate_{kind}")(period)
+                count = getattr(aggregation, f"aggregate_{kind}")(period, as_of=as_of)
             chart = getattr(charts, f"get_{kind}")(period)
             cached = getattr(cache, f"save_{kind}_chart")(
                 period, chart["entries"], chart["total_plays"],
@@ -65,6 +67,7 @@ def _refresh_charts(periods: list[tuple[str, date | str]], as_of: datetime) -> d
             results[kind] = {
                 "period": period.isoformat() if isinstance(period, date) else period,
                 "tracks_processed": count,
+                "status": "skipped_stale" if aggregation.last_skipped else "refreshed",
                 "cached": True,
             }
     return {"status": "success", "charts": results}
@@ -83,6 +86,8 @@ def refresh_current_charts_task(self):
             ("monthly", AggregationService.resolve_month(today=today)),
         ]
         return _refresh_charts(periods, now)
+    except AggregationValidationError:
+        raise
     except Exception as exc:
         logger.exception("Current chart refresh failed")
         raise self.retry(exc=exc)
@@ -101,6 +106,8 @@ def finalize_completed_charts_task(self):
         if today.day == 1:
             periods.append(("monthly", AggregationService.resolve_month(completed=True, today=today)))
         return _refresh_charts(periods, now)
+    except AggregationValidationError:
+        raise
     except Exception as exc:
         logger.exception("Completed chart aggregation failed")
         raise self.retry(exc=exc)
@@ -160,6 +167,8 @@ def aggregate_daily_task(self,
                     "cached": cached
                 }
 
+    except AggregationValidationError:
+        raise
     except Exception as exc: 
         logger.exception("Daily aggregation failed")
         raise self.retry(exc=exc)
@@ -198,6 +207,8 @@ def aggregate_weekly_task(self, target_week_str: Optional[str] = None):
                     "cached": cached
                 }
         
+    except AggregationValidationError:
+        raise
     except Exception as exc: 
         logger.exception("Weekly aggregation failed")
         raise self.retry(exc=exc)
@@ -241,12 +252,14 @@ def aggregate_monthly_task(self, target_month_str: Optional[str] = None):
                     "cached": cached
                 }
         
+    except AggregationValidationError:
+        raise
     except Exception as exc: 
         logger.exception("Monthly aggregation failed")
         raise self.retry(exc=exc)
     
 @celery_app.task(name="clean_up_task", queue="default")
-def clean_up_task(days: int = 30):
+def clean_up_task(days: int = PLAY_EVENT_RETENTION_DAYS):
     with Session(sync_engine) as session: 
         agg_service = AggregationService(session)
         cleaned = agg_service.cleanup_old_events(days)

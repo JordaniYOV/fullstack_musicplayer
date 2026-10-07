@@ -56,6 +56,6 @@ class ActivityChartSnapshot(SQLModel, table=True):
     period_start: date = Field(primary_key=True)
     calculated_at: datetime = Field(sa_type=DateTime(timezone=True), nullable=False)
     __table_args__ = (
-        CheckConstraint("chart_kind IN ('albums', 'creators')", name="ck_activity_snapshot_kind"),
+        CheckConstraint("chart_kind IN ('albums', 'creators', 'tracks')", name="ck_activity_snapshot_kind"),
         CheckConstraint("period_type IN ('daily', 'weekly', 'monthly')", name="ck_activity_snapshot_period"),
     )

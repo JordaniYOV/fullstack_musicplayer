@@ -75,6 +75,8 @@ class PlayEvent(PlayEventBase, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     played_at: datetime = Field(default_factory=datetime.now)
 
+    __table_args__ = (Index("idx_playevent_played_at", "played_at"),)
+
 class PlayEventCreate(PlayEventBase): 
     pass
 

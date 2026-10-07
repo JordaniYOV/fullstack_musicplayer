@@ -15,25 +15,54 @@ events. An unsave/unfollow of an old relationship legitimately contributes -1.
 ## Periods and persistence
 
 All periods use UTC: calendar day, Monday-based week, and calendar month.
-Every service method accepts a date inside the target period and an optional
-timezone-aware `as_of`. The source window includes its start and excludes
+Album/creator service methods accept a date inside the target period. All three
+services accept an optional timezone-aware `as_of`. The source window includes its start and excludes
 `min(period_end, as_of)`. Future periods and naive cutoffs are rejected.
 
 The services live in `app.core.services.aggregation`: `AlbumAggregationService`,
 `CreatorAggregationService`, and the existing track `AggregationService`.
-Track aggregation now lives in `aggregation/charts.py`; its public import and
-behavior are preserved.
+All three inherit `AggregationBase` in `aggregation/base.py`. Its `aggregate()`
+owns UTC normalization, calendar boundaries, the per-period lock, freshness
+check, snapshot update, commit/rollback and logs identifying the child service.
+Children implement `_aggregate_period(window)` with their own source queries
+and chart writes; this hook must not commit or roll back.
+
+Track charts read `PlayEvent` directly for all three periods. Weekly/monthly
+rankings no longer sum truncated daily tops, and listeners are distinct across
+the whole period. Track methods keep the existing `%Y-W%W` and `YYYY-MM` keys;
+weeks are identified by their Monday's year and week number, including across
+New Year. Equal play counts use track UUID order. Deleted tracks are excluded
+before the top-100 limit, just like deleted albums and creators.
 
 `AlbumChart` and `CreatorChart` store positive/negative counts, net growth,
 rank, period type/start, and calculation cutoff. `ActivityChartSnapshot` remembers
-the cutoff even when the chart is empty. PostgreSQL transaction advisory locks
+the cutoff for tracks, albums and creators even when the chart is empty.
+PostgreSQL transaction advisory locks
 serialize refreshes of the same kind and period. A strictly older cutoff is
 skipped; an equal cutoff may be recomputed to include newly committed actions.
 Rows and snapshot metadata commit together. PostgreSQL is the durable result
-store; these new charts have no Redis cache or HTTP read endpoint yet.
+store. Album and creator charts have no Redis cache or HTTP read endpoint yet.
+
+`AggregationValidationError` identifies invalid arguments; Celery does not retry
+it. `AggregationExecutionError` rolls back the transaction and retains the
+original exception as its cause for diagnostics and task retries.
+
+## Track source retention
+
+The default `PlayEvent` cleanup retention is 64 days, covering the previous
+and current calendar months. A timestamp index supports period queries and
+cleanup. Saved historical chart rows are retained. Historical recomputation
+requires the original events: increasing retention cannot restore events
+already deleted under the previous 30-day policy. Do not manually recompute
+old periods whose source has been deleted; they would produce incomplete tops.
+The 30-day limit on accepting client play events remains separate from cleanup.
 
 ## Celery
 
+- `refresh_current_charts_task`: every hour at minute 10 UTC; refreshes the current
+  track day/week/month with one shared `as_of` cutoff.
+- `finalize_completed_charts_task`: daily at 00:05 UTC; finalizes the previous
+  track day and the week/month when they have just ended.
 - `refresh_current_activity_charts_task`: every hour at minute 15 UTC; refreshes
   the current day/week/month for both kinds.
 - `finalize_completed_activity_charts_task`: daily at 00:10 UTC; refreshes the
@@ -46,7 +75,9 @@ recomputes snapshots rather than incrementing old totals. Nightly finalization
 reflects committed events visible to the query; actions committed afterward need
 a later historical recomputation.
 
-Before running the updated workers, apply the migration from `backend`:
+Before running the updated workers, apply migration `d935e4a27c61` from `backend`.
+It extends snapshot kinds and adds the event timestamp index. Stop old track
+workers during rollout: they do not participate in the new shared chart lock.
 
 ```sh
 alembic upgrade head

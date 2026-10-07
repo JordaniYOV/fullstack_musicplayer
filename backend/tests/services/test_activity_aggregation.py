@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from celery.exceptions import Retry
-from sqlalchemy import event, insert, inspect, select
+from sqlalchemy import event, insert, inspect, select, text
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.core.services.aggregation import AlbumAggregationService, CreatorAggregationService
@@ -19,6 +19,7 @@ from app.models.activity_charts import AlbumChart, CreatorChart, ActivityChartSn
 from app.models.albums import Album, AlbumsCover
 from app.models.creator import CreatorProfile
 from app.models.users import User
+from app.models.tracks import PlayEvent
 from app.tasks import update_popular_entities as tasks
 
 
@@ -45,7 +46,7 @@ class ActivityAggregationTests:
         self.session = Session(self.engine, expire_on_commit=False)
         self.addCleanup(self.engine.dispose)
         self.addCleanup(self.session.close)
-        self.log_patch = patch("app.core.services.aggregation.activity.logger")
+        self.log_patch = patch("app.core.services.aggregation.base.get_logger")
         self.log_patch.start()
         self.addCleanup(self.log_patch.stop)
         self.user_id, self.creator_id, self.cover_id = uuid4(), uuid4(), uuid4()
@@ -351,6 +352,41 @@ class ActivityChartTaskTests(TestCase):
 class ActivityChartMigrationTests(TestCase):
     def make_engine(self):
         return create_engine("sqlite://")
+
+    def test_shared_snapshot_migration_preserves_entity_cutoffs_on_downgrade(self):
+        engine = self.make_engine()
+        self.addCleanup(engine.dispose)
+        SQLModel.metadata.create_all(engine, tables=[
+            User.__table__, CreatorProfile.__table__, AlbumsCover.__table__, Album.__table__, PlayEvent.__table__,
+        ])
+        migrations = []
+        for filename in ("c82e43bd901a_add_album_and_creator_charts.py", "d935e4a27c61_share_chart_snapshots.py"):
+            path = Path(__file__).resolve().parents[2] / "alembic/versions" / filename
+            spec = importlib.util.spec_from_file_location(filename[:-3], path)
+            migration = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(migration)
+            migrations.append(migration)
+        with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            # The old database did not yet have this model's new index.
+            connection.execute(text("DROP INDEX idx_playevent_played_at"))
+            migrations[0].upgrade()
+            cutoff = datetime(2026, 10, 7, 12, tzinfo=UTC)
+            connection.execute(insert(ActivityChartSnapshot).values(
+                chart_kind="albums", period_type="daily", period_start=cutoff.date(), calculated_at=cutoff,
+            ))
+            migrations[1].upgrade()
+            connection.execute(insert(ActivityChartSnapshot).values(
+                chart_kind="tracks", period_type="daily", period_start=cutoff.date(), calculated_at=cutoff,
+            ))
+            self.assertEqual({i["name"] for i in inspect(connection).get_indexes("playevent")}, {"idx_playevent_played_at"})
+            migrations[1].downgrade()
+            self.assertEqual(connection.execute(select(ActivityChartSnapshot.chart_kind)).scalars().all(), ["albums"])
+            self.assertEqual(inspect(connection).get_indexes("playevent"), [])
+            checks = inspect(connection).get_check_constraints("activitychartsnapshot")
+            kind_check = next(c for c in checks if c["name"] == "ck_activity_snapshot_kind")
+            self.assertNotIn("tracks", kind_check["sqltext"])
+            migrations[0].downgrade()
+            self.assertTrue(inspect(connection).has_table("playevent"))
 
     def test_upgrade_matches_models_and_downgrade_preserves_source_tables(self):
         engine = self.make_engine()

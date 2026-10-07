@@ -4,18 +4,20 @@ import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from unittest import skipUnless, TestCase
 from uuid import uuid4
 
-from sqlalchemy import event, text
-from sqlmodel import Session, create_engine
+from sqlalchemy import event, text, insert
+from sqlmodel import Session, SQLModel, create_engine
 
 # Reuse the exact behavioral checks against PostgreSQL as well as SQLite.
 import test_activity_aggregation as fixtures
+import test_aggregation_base as track_fixtures
 from app.core.services.aggregation import AlbumAggregationService, CreatorAggregationService
 from app.models.activity import UserActivityType as Type
 from app.models.activity_charts import AlbumChart, CreatorChart, ActivityChartSnapshot
+from app.models.tracks import Track
 
 
 DATABASE_URL = os.getenv("MUSE_ACTIVITY_TEST_DATABASE_URL")
@@ -122,3 +124,51 @@ class PostgresCreatorAggregationTests(PostgresActivityTests, TestCase):
 @skipUnless(DATABASE_URL, "requires disposable MUSE_ACTIVITY_TEST_DATABASE_URL")
 class PostgresChartMigrationTests(fixtures.ActivityChartMigrationTests):
     make_engine = PostgresActivityTests.make_engine
+
+
+@skipUnless(DATABASE_URL, "requires disposable MUSE_ACTIVITY_TEST_DATABASE_URL")
+class PostgresTrackAggregationTests(track_fixtures.TrackAggregationTests):
+    def make_engine(self):
+        engine = PostgresActivityTests.make_engine(self)
+        SQLModel.metadata.create_all(engine, tables=[
+            fixtures.User.__table__, fixtures.CreatorProfile.__table__, fixtures.AlbumsCover.__table__,
+            fixtures.Album.__table__, Track.__table__,
+        ])
+        self.creator_id = uuid4()
+        user = uuid4()
+        self.created_tracks = set()
+        with engine.begin() as connection:
+            connection.execute(insert(fixtures.User.__table__).values(
+                id=user, email=f"{user.hex}@example.com", hashed_password="hash",
+                created_at=datetime(2026, 1, 1, tzinfo=timezone.utc), role="user",
+                is_active=True, has_subscription=False,
+            ))
+            connection.execute(insert(fixtures.CreatorProfile.__table__).values(
+                id=self.creator_id, user_id=user, name="Artist", hashed_password="hash", type="ARTIST",
+                verified=False, followers=0, monthly_listeners=0, total_plays=0,
+            ))
+        return engine
+
+    def play(self, track=None, *, at=None, user=None):
+        track_id = track or self.track
+        if track_id not in self.created_tracks:
+            self.session.execute(insert(Track.__table__).values(
+                id=track_id, creator_id=self.creator_id, title="Track", creator="Artist", genre="Rock",
+                duration_sec=60, created_at=self.now,
+            ))
+            self.created_tracks.add(track_id)
+        super().play(track_id, at=at, user=user)
+
+    def test_concurrent_track_refreshes_replace_instead_of_accumulate(self):
+        self.play()
+        self.session.commit()
+
+        def run(_):
+            with Session(self.engine) as session:
+                return track_fixtures.AggregationService(session).aggregate_daily(as_of=self.now)
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            self.assertEqual(list(pool.map(run, range(6))), [1] * 6)
+        self.session.expire_all()
+        row = self.session.execute(track_fixtures.select(track_fixtures.DailyTop)).scalar_one()
+        self.assertEqual(row.play_count, 1)

@@ -3,5 +3,9 @@
 from .charts import AggregationService
 from .albums import AlbumAggregationService
 from .creators import CreatorAggregationService
+from .base import AggregationBase, AggregationError, AggregationValidationError, AggregationExecutionError
 
-__all__ = ["AggregationService", "AlbumAggregationService", "CreatorAggregationService"]
+__all__ = [
+    "AggregationBase", "AggregationService", "AlbumAggregationService", "CreatorAggregationService",
+    "AggregationError", "AggregationValidationError", "AggregationExecutionError",
+]

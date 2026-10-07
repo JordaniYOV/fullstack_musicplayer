@@ -38,14 +38,6 @@ class AlbumsCover(SQLModel, table=True):
     
     album: "Album" = Relationship(back_populates="cover")
 
-#Popular albums
-class PopularAlbums(SQLModel, table=True): 
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    album_id: uuid.UUID = Field(foreign_key="album.id", ondelete='CASCADE')
-    period: str 
-    play_count: int
-    calculated_at: datetime = Field(default_factory=datetime.now)
-    # album: "Album" = Relationship(back_populates="popular_albums")
 
 #Album UserLike
 class AlbumUserLike(SQLModel, table=True):

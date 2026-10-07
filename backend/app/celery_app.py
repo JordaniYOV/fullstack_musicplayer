@@ -9,7 +9,7 @@ celery_app = Celery(
     "celery_app", 
     broker = redis_url,
     backend = redis_url, 
-    imports = ['app.tasks.update_popular_tracks']
+    imports = ['app.tasks.update_popular_tracks', 'app.tasks.update_popular_entities']
     )
 
 if platform.system() == 'windows':
@@ -36,6 +36,16 @@ celery_app.conf.update(
 )
 
 celery_app.conf.beat_schedule = {
+    'refresh_current_activity_charts': {
+        'task': 'refresh_current_activity_charts_task',
+        'schedule': crontab(minute=15),
+        'options': {'queue': 'aggregation'},
+    },
+    'finalize_completed_activity_charts': {
+        'task': 'finalize_completed_activity_charts_task',
+        'schedule': crontab(hour=0, minute=10),
+        'options': {'queue': 'aggregation'},
+    },
     'refresh_current_charts': {
         'task': 'refresh_current_charts_task',
         'schedule': crontab(minute=10),

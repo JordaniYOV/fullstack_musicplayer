@@ -1,4 +1,3 @@
-from typing import Optional
 from datetime import date, timedelta, datetime, timezone
 
 from sqlmodel import Session

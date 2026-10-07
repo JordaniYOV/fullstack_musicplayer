@@ -64,7 +64,7 @@ class AggregationTimezoneTests(TestCase):
         self.assertEqual(chart.play_count, 2)
         self.assertEqual(chart.unique_listeners, 1)
 
-    @patch("app.core.services.aggregation.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
     def test_default_daily_date_is_today_in_utc(self):
         track_id = uuid4()
         self.session.add(DailyTop(
@@ -82,7 +82,7 @@ class AggregationTimezoneTests(TestCase):
         ).scalar_one()
         self.assertEqual(chart.play_count, 1)
 
-    @patch("app.core.services.aggregation.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
     def test_cleanup_keeps_events_at_and_after_utc_cutoff(self):
         cutoff = FrozenDatetime.now(timezone.utc) - timedelta(days=30)
         for played_at in (cutoff - timedelta(seconds=1), cutoff, cutoff + timedelta(seconds=1)):
@@ -120,7 +120,7 @@ class AggregationTimezoneTests(TestCase):
             patch.object(tasks, "Session") as session_factory,
             patch.object(tasks, "get_sync_redis", return_value=redis),
             patch.object(tasks, "datetime", FrozenDatetime),
-            patch("app.core.services.aggregation.datetime", FrozenDatetime),
+            patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
         ):
             session_factory.return_value.__enter__.return_value = self.session
             result = tasks.aggregate_daily_task.run()
@@ -241,7 +241,7 @@ class PeriodAggregationTests(TestCase):
         with (
             patch.object(tasks, "Session") as session_factory,
             patch.object(tasks, "get_sync_redis", return_value=redis),
-            patch("app.core.services.aggregation.datetime", FrozenDatetime),
+            patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
         ):
             session_factory.return_value.__enter__.return_value = self.session
             result = getattr(tasks, f"aggregate_{kind}_task").run(task_argument)
@@ -286,7 +286,7 @@ class PeriodAggregationTests(TestCase):
                 self.subTest(kind=kind),
                 patch.object(tasks, "Session") as session_factory,
                 patch.object(tasks, "get_sync_redis", return_value=MagicMock()) as redis_factory,
-                patch("app.core.services.aggregation.datetime", FrozenDatetime),
+                patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
             ):
                 session_factory.return_value.__enter__.return_value = self.session
                 result = getattr(tasks, f"aggregate_{kind}_task").run()
@@ -295,7 +295,7 @@ class PeriodAggregationTests(TestCase):
                 self.assertEqual(cached["period"], period)
                 self.assertEqual(cached["entries"], [])
 
-    @patch("app.core.services.aggregation.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
     def test_services_use_current_period_when_called_without_arguments(self):
         self.session.add(DailyTop(
             chart_date=date(2026, 10, 2), track_id=self.track.id,
@@ -440,7 +440,7 @@ class SyncRedisInitializationTests(TestCase):
 
 
 class PeriodResolutionTests(TestCase):
-    @patch("app.core.services.aggregation.datetime", FrozenDatetime)
+    @patch("app.core.services.aggregation.charts.datetime", FrozenDatetime)
     def test_previous_periods_on_sunday_and_at_year_boundary(self):
         for instant, week, month in (
             (datetime(2026, 10, 4, 12, tzinfo=timezone.utc), "2026-W38", "2026-09"),
@@ -506,7 +506,7 @@ class CurrentChartReadTests(IsolatedAsyncioTestCase):
         } for rank, plays in ((1, 5), (2, 3))]
         with (
             patch("app.core.services.charts.datetime", FrozenDatetime),
-            patch("app.core.services.aggregation.datetime", FrozenDatetime),
+            patch("app.core.services.aggregation.charts.datetime", FrozenDatetime),
         ):
             for kind, period in (("daily", date(2026, 10, 2)), ("weekly", "2026-W39"), ("monthly", "2026-10")):
                 with self.subTest(kind=kind):

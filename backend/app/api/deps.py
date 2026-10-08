@@ -13,6 +13,8 @@ from fastapi.security import SecurityScopes
 from app.core.db import async_engine
 from app.core.services.play_event import PlayEventService
 from app.core.services.album import AlbumService
+from app.core.services.creator import CreatorService
+from app.core.services.charts import ChartServiceAsync
 from app.models.users import User
 from app.schemas.token import TokenPayload
 from fastapi.security import OAuth2PasswordBearer
@@ -182,6 +184,16 @@ async def get_like_service(
 
     return LikeService(session=session)
 
+
+async def get_chart_service(session: SessionDep, redis: RedisDep) -> ChartServiceAsync:
+    return ChartServiceAsync(session=session, redis=redis)
+
+
+async def get_creator_service(session: SessionDep) -> CreatorService:
+    return CreatorService(session=session)
+
 LikeServiceDep = Annotated[LikeService, Depends(get_like_service)]
 AlbumServiceDep = Annotated[AlbumService, Depends(get_album_service)]
 PlayEventServiceDep = Annotated[PlayEventService, Depends(get_play_event_service)]
+ChartServiceDep = Annotated[ChartServiceAsync, Depends(get_chart_service)]
+CreatorServiceDep = Annotated[CreatorService, Depends(get_creator_service)]

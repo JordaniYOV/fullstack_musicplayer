@@ -5,9 +5,9 @@ Endpoints
 ---------
 POST   /charts/play                  Record a play event (auth required)
 GET    /charts/play/history          Authenticated user's listen history
-GET    /charts/daily                 Top 100 tracks for a given date
-GET    /charts/weekly                Top 100 tracks for a given ISO week
-GET    /charts/monthly               Top 100 tracks for a given month
+GET    /charts/tracks                Track chart for a UTC day/week/month
+GET    /charts/albums                Album growth chart
+GET    /charts/creators              Creator growth chart
 GET    /charts/trending              Fastest-rising tracks in the last N hours
 """
 
@@ -15,8 +15,8 @@ from datetime import date
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query, status
 
-from app.api.deps import CurrentUser, PlayEventServiceDep, SessionDep, RedisDep
-from app.core.services.charts import ChartServiceAsync
+from app.api.deps import CurrentUser, PlayEventServiceDep, ChartServiceDep, AlbumServiceDep, CreatorServiceDep
+from app.core.services.aggregation.base import AggregationValidationError
 from app.core.services.user_activity import ActivityJournalUnavailableError
 from app.core.services.play_event import (
     PlayEventNotFoundError,
@@ -25,12 +25,49 @@ from app.core.services.play_event import (
 )
 from app.schemas.play import PlayBatchRequest, PlayBatchResponse, PlayEventPublic, PlayRequest, PlayResponse
 from app.models.tracks import ChartResponse, TrendingTrack
+from app.models.activity_charts import ChartPeriod
+from app.schemas.charts import AlbumChartEntry, CreatorChartEntry
+from app.schemas.search import AlbumSearchResult
 
 router = APIRouter(prefix="/charts", tags=["charts"])
 
-def chart_service(session, redis) -> ChartServiceAsync:
-    return ChartServiceAsync(session, redis)
+@router.get("/tracks", response_model=ChartResponse, summary="Track chart")
+async def get_track_chart(
+    service: ChartServiceDep,
+    period: ChartPeriod = Query(default=ChartPeriod.DAILY),
+    chart_date: date | None = Query(default=None, description="Any date in the requested UTC period; defaults to today"),
+    limit: int = Query(default=100, ge=1, le=100),
+):
+    try:
+        return await service.get_chart(period=period, chart_date=chart_date, limit=limit)
+    except AggregationValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+
+@router.get("/albums", response_model=list[AlbumChartEntry], summary="Albums ranked by net saves")
+async def get_album_chart(
+    service: AlbumServiceDep,
+    period: ChartPeriod = Query(default=ChartPeriod.DAILY),
+    chart_date: date | None = Query(default=None, description="Any date in the requested UTC period; defaults to today"),
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    try:
+        return await service.get_chart(period=period, chart_date=chart_date, limit=limit)
+    except AggregationValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/creators", response_model=list[CreatorChartEntry], summary="Creators ranked by net follows")
+async def get_creator_chart(
+    service: CreatorServiceDep,
+    period: ChartPeriod = Query(default=ChartPeriod.DAILY),
+    chart_date: date | None = Query(default=None, description="Any date in the requested UTC period; defaults to today"),
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    try:
+        return await service.get_chart(period=period, chart_date=chart_date, limit=limit)
+    except AggregationValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @router.put(
     "/playevent",
@@ -96,14 +133,14 @@ async def get_listen_history(
 
 @router.get(
     "/daily", 
+    deprecated=True, include_in_schema=False,
     response_model=ChartResponse,
     summary="Daily top chart", 
     description="Returns the top tracks for the given date (default: today)"
 
 )
 async def get_daily_chart(
-    session: SessionDep,
-    redis: RedisDep,
+    service: ChartServiceDep,
     chart_date: Optional[date] = Query(
         default=None,
         description="ISO date (YYYY-MM-DD). Defaults to today", 
@@ -111,18 +148,17 @@ async def get_daily_chart(
     ), 
     limit: int = Query(default=100, ge=1, le=100),
 ):
-    service = chart_service(session, redis)
     return await service.get_daily_chart(chart_date=chart_date,limit=limit)
 
 @router.get(
     "/weekly", 
+    deprecated=True, include_in_schema=False,
     response_model=ChartResponse,
     summary="Weekly top chart", 
     description="Returns the top tracks for the given ISO week (default: current week)"
 )
 async def get_weekly_chart(
-    session: SessionDep, 
-    redis: RedisDep,
+    service: ChartServiceDep,
     year_week: Optional[str] = Query(
         default=None, 
         description="ISO year and week (YYYY-Www). Defaults to current week", 
@@ -135,18 +171,17 @@ async def get_weekly_chart(
         if not re.match(r"^\d{4}-W\d{2}$", year_week):
             raise HTTPException(status_code=422, detail="Invalid year_week format. Expected YYYY-Www")
     
-    service = chart_service(session, redis)
     return await service.get_weekly_chart(year_week=year_week, limit=limit) 
 
 @router.get(
     "/monthly", 
+    deprecated=True, include_in_schema=False,
     response_model=ChartResponse,
     summary="Monthly top chart", 
     description="Returns the top tracks for the given month (default: current month)"
 )
 async def get_monthly_chart(
-    session: SessionDep, 
-    redis: RedisDep,
+    service: ChartServiceDep,
     year_month: Optional[str] = Query(
         default=None, 
         description="Year and month (YYYY-MM). Defaults to current month", 
@@ -159,7 +194,6 @@ async def get_monthly_chart(
         if not re.fullmatch(r"^\d{4}-\d{2}$", year_month):
             raise HTTPException(status_code=422, detail="Invalid year_month format. Expected YYYY-MM")
     
-    service = chart_service(session, redis)
     return await service.get_monthly_chart(year_month=year_month, limit=limit)
 
 @router.get(
@@ -169,12 +203,10 @@ async def get_monthly_chart(
     description="Returns the fastest-rising tracks."
 )
 async def get_trending(
-    session: SessionDep, 
-    redis: RedisDep,
+    service: ChartServiceDep,
     hours: int = Query(default=24, ge=1, le=168, description="Time window in hours to consider for trending calculation"),
     limit: int = Query(default=20, ge=1, le=50),
 ):
-    service = chart_service(session, redis)
     trends = await service.get_trending(hours=hours, limit=limit)
     if trends:
         return trends

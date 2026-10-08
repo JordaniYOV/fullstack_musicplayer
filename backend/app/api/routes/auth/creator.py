@@ -88,11 +88,7 @@ async def get_creator_tracks(
 
     result = await session.execute(
         select(Track)
-        .where(Track.creator == (
-            await session.execute(
-                select(CreatorProfile.name).where(CreatorProfile.id == creator_id)
-            )
-        ).scalar_one())
+        .where(Track.creator_id == creator_id)
         .order_by(Track.all_time_plays.desc())
         .limit(limit)
         .offset(offset)
@@ -171,7 +167,7 @@ async def get_creator_popular_tracks(
 
     result = await session.execute(
         select(Track)
-        .where(Track.creator == creator_name)
+        .where(Track.creator_id == creator_id)
         .order_by(Track.all_time_plays.desc())
         .limit(10)
     )

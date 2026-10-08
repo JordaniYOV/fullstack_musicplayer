@@ -1,7 +1,9 @@
+from datetime import date
 from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 from app.crud.creator import create_creator_profile, get_creator_by_user_id, update_creator_profile
 from app.crud.creator_request import get_request_by_id, update_request_status
@@ -9,12 +11,42 @@ from app.schemas.creator import CreatorProfileRequestStatus, CreatorProfileCreat
 from app.crud.user import get_user_by_email
 from app.models.users import User, UserRole, CreatorProfile
 from app.logging_config import get_logger
+from app.models.activity_charts import CreatorChart, ChartPeriod
+from app.core.services.aggregation.base import AggregationBase, AggregationValidationError
+from app.schemas.charts import CreatorChartEntry
 
 logger = get_logger(
     "app.core.services.creator",
     service="CreatorService",
     engine="psycopg3",
 )
+
+
+class CreatorService:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def get_chart(
+        self, limit: int = 20, *, period: ChartPeriod = ChartPeriod.DAILY,
+        chart_date: date | None = None,
+    ) -> list[CreatorChartEntry]:
+        """Rank creators by the saved net-follow growth chart."""
+        if not 1 <= limit <= 100:
+            raise AggregationValidationError("limit must be between 1 and 100")
+        now = AggregationBase.utc_now()
+        window = AggregationBase.period_window(period, chart_date or now.date(), now)
+        result = await self.session.execute(
+            select(CreatorChart, CreatorProfile)
+            .join(CreatorProfile, CreatorProfile.id == CreatorChart.creator_id)
+            .where(CreatorChart.period_type == window.period.value,
+                   CreatorChart.period_start == window.period_start)
+            .order_by(CreatorChart.rank_position.asc())
+            .limit(limit)
+        )
+        return [CreatorChartEntry(
+            **creator.model_dump(exclude={"hashed_password"}),
+            **chart.model_dump(exclude={"id", "creator_id"}),
+        ) for chart, creator in result.all()]
 
 
 class CreatorServiceError(Exception):
@@ -166,4 +198,3 @@ async def get_analytics(current_user: User) -> dict:
             "total_plays": current_user.creator_profile.total_plays,
             "monthly_listeners": current_user.creator_profile.monthly_listeners,
         }
-    

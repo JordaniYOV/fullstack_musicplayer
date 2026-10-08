@@ -11,6 +11,7 @@ from app.models.tracks import Track
 from app.core.errors import NotFoundError
 from app.core.services.utils.cursor_pagination import cursor_paginate
 from app.core.services.aggregation.base import AggregationBase, AggregationValidationError
+from app.schemas.charts import AlbumChartEntry
 
 class AlbumService:
     def __init__(self, session: AsyncSession):
@@ -37,25 +38,30 @@ class AlbumService:
         cover = cover_obj.scalar_one_or_none()
 
         return cover
-
-    async def get_popular_albums(
+    
+    async def get_chart(
         self, limit: int = 20, *, period: ChartPeriod = ChartPeriod.DAILY,
         chart_date: date | None = None,
-    ) -> list[Album]:
-        """Read the saved growth chart; chart_date can be any day in its period."""
+    ) -> list[AlbumChartEntry]:
+        rows = await self._chart_rows(limit=limit, period=period, chart_date=chart_date)
+        return [AlbumChartEntry(
+            **album.model_dump(), **chart.model_dump(exclude={"id", "album_id"}),
+        ) for chart, album in rows]
+
+    async def _chart_rows(self, *, limit: int, period: ChartPeriod, chart_date: date | None):
         if not 1 <= limit <= 100:
             raise AggregationValidationError("limit must be between 1 and 100")
         now = AggregationBase.utc_now()
         window = AggregationBase.period_window(period, chart_date or now.date(), now)
         result = await self.session.execute(
-            select(Album)
+            select(AlbumChart, Album)
             .join(AlbumChart, AlbumChart.album_id == Album.id)
             .where(AlbumChart.period_type == window.period.value,
                    AlbumChart.period_start == window.period_start)
             .order_by(AlbumChart.rank_position.asc())
             .limit(limit)
         )
-        return list(result.scalars().all())
+        return result.all()
     
     async def get_new_releases(
             self, limit: int

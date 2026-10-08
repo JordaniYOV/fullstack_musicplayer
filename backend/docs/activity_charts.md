@@ -41,25 +41,49 @@ PostgreSQL transaction advisory locks
 serialize refreshes of the same kind and period. A strictly older cutoff is
 skipped; an equal cutoff may be recomputed to include newly committed actions.
 Rows and snapshot metadata commit together. PostgreSQL is the durable result
-store. Album and creator charts have no Redis cache; the album read endpoint
-queries the saved chart directly.
+store. Album and creator reads query their saved charts directly. Track reads
+use the existing Redis cache with a database fallback.
 
 `AggregationValidationError` identifies invalid arguments; Celery does not retry
 it. `AggregationExecutionError` rolls back the transaction and retains the
 original exception as its cause for diagnostics and task retries.
 
-## Reading album charts
+## Reading charts
 
-`GET /auth/albums/popular?period=weekly&chart_date=2026-10-07&limit=20` returns
-album metadata in `AlbumChart.rank_position` order. `period` accepts `daily`
+The chart routes live in `app/api/routes/auth/charts.py`:
+
+- `GET /auth/charts/tracks`
+- `GET /auth/charts/albums`
+- `GET /auth/charts/creators`
+
+All three accept `period`, `chart_date` and `limit`. For example,
+`GET /auth/charts/creators?period=weekly&chart_date=2026-10-07&limit=20`.
+`period` accepts `daily`
 (default), `weekly` or `monthly`. `chart_date` defaults to today in UTC and may
 be any date within the requested period; weeks start on Monday, months on the
 first day. `limit` is between 1 and 100. Invalid query arguments and future
-periods return HTTP 422. Empty charts return `[]`.
+periods return HTTP 422. Track reads default to 100 entries; album/creator reads
+default to 20. Canonical endpoints read saved charts and do not aggregate on
+demand when the chart is empty.
 
-The response remains a list of `AlbumSearchResult`: its `play_count` is the
-album's total plays; ordering comes from net saves in the chart. Creator chart
-reads do not have an HTTP endpoint yet.
+Track responses keep `ChartResponse` (`chart_type`, `period`, `generated_at`,
+`entries`, `total_plays`). `generated_at` is the response/cache generation time,
+not an aggregation cutoff. Empty track charts return an envelope with no entries.
+
+Album and creator responses are ranked lists of metadata plus `rank_position`,
+`positive_count`, `negative_count`, `net_growth`, `period_type`, `period_start`
+and UTC `calculated_at`. Their empty charts return `[]`. Album `play_count` and
+creator `followers` keep their cumulative meanings; rank comes from net growth.
+Creator responses do not expose credentials or account identifiers.
+
+`ChartServiceDep`, `AlbumServiceDep` and `CreatorServiceDep` are built through
+factory functions in `app/api/deps.py`, which inject the async session (and
+Redis for tracks). Services hold SQL and business logic.
+
+The old `/auth/albums/popular` route and `/auth/charts/daily`, `/weekly`, `/monthly`
+routes remain compatible but are hidden from OpenAPI. Their handlers also live
+in `charts.py`. The album alias keeps its original `AlbumSearchResult` list;
+legacy track routes keep their previous arguments and behavior.
 
 ## Track source retention
 
@@ -105,6 +129,8 @@ normal test database:
 
 ```sh
 python -m unittest discover -s tests/services -p 'test*aggregation*.py' -q
+python -m unittest discover -s tests/services -p 'test_album_popular.py' -q
+python -m unittest discover -s tests/services -p 'test_chart_routes.py' -q
 ```
 
 Set `MUSE_ACTIVITY_TEST_DATABASE_URL` to a disposable PostgreSQL database to run

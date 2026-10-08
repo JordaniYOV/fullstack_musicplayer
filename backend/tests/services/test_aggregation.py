@@ -278,6 +278,11 @@ class PeriodAggregationTests(TestCase):
         chart = self.session.execute(select(model)).scalar_one()
         start_dt = chart.week_start if kind == "weekly" else chart.month_start
         end_dt = chart.week_end if kind == "weekly" else chart.month_end
+        # SQLite strips offsets in some SQLModel versions; stored dates are UTC.
+        if start_dt.utcoffset() is None:
+            start_dt = start_dt.replace(tzinfo=timezone.utc)
+        if end_dt.utcoffset() is None:
+            end_dt = end_dt.replace(tzinfo=timezone.utc)
         self.assertEqual(start_dt, datetime.combine(start, datetime.min.time(), tzinfo=timezone.utc))
         self.assertEqual(end_dt, datetime.combine(end, datetime.min.time(), tzinfo=timezone.utc))
 

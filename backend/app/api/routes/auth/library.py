@@ -293,5 +293,5 @@ async def get_followed_creators(
     return PaginationResponse[CreatorSearchResult](
         items=creators,
         has_more=result["has_more"],
-        next_cursor=["next_cursor"]
+        next_cursor=result["next_cursor"]
     )

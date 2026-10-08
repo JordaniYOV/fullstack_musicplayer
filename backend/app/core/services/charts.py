@@ -14,8 +14,14 @@ from .utils.decorators import log_chart_operation, LogConfig
 from app.models.tracks import DailyTop, MonthlyTop, PlayEvent, Track, ChartEntry, ChartResponse, TrendingTrack, WeeklyTop
 from app.core.redis.cache_chart import ChartCacheServiceAsync
 from app.core.services.aggregation import AggregationService
+from app.core.services.aggregation.base import AggregationBase, AggregationValidationError
+from app.models.activity_charts import ChartPeriod
 
 loggerAsync = get_logger("app.services.charts", service="ChartServiceAsync", engine="psycopg3")
+
+
+class ChartDataMissingError(ValueError):
+    """The requested saved chart has no entries."""
 
 class ChartServiceAsync:
     def __init__(self, session: AsyncSession, redis: aioredis.Redis): 
@@ -23,6 +29,31 @@ class ChartServiceAsync:
         self.session = session
         self.redis = redis
         self.cache = ChartCacheServiceAsync(self.redis)
+
+    async def get_chart(
+        self, limit: int = 100, *, period: ChartPeriod = ChartPeriod.DAILY,
+        chart_date: date | None = None,
+    ) -> ChartResponse:
+        if not 1 <= limit <= 100:
+            raise AggregationValidationError("limit must be between 1 and 100")
+        now = AggregationBase.utc_now()
+        window = AggregationBase.period_window(period, chart_date or now.date(), now)
+        kind = window.period.value
+        if window.period == ChartPeriod.DAILY:
+            key = window.period_start
+        elif window.period == ChartPeriod.WEEKLY:
+            key = AggregationService.resolve_week(today=window.period_start)
+        else:
+            key = AggregationService.resolve_month(today=window.period_start)
+        try:
+            if window.period == ChartPeriod.DAILY:
+                return await self.get_daily_chart(key, limit, fallback_to_events=False)
+            return await getattr(self, f"get_{kind}_chart")(key, limit)
+        except ChartDataMissingError:
+            return ChartResponse(
+                chart_type=kind, period=key.isoformat() if isinstance(key, date) else key,
+                generated_at=now, entries=[], total_plays=0,
+            )
 
     async def record_play(self,
                           track_id: int, 
@@ -74,7 +105,7 @@ class ChartServiceAsync:
     @log_chart_operation(LogConfig(operation="get_daily_chart", chart_type="daily"))
     async def get_daily_chart(self, 
                               chart_date: date | None = None, 
-                              limit: int = 10) -> ChartResponse: 
+                              limit: int = 10, *, fallback_to_events: bool = True) -> ChartResponse:
         """
         Get daily top
         """
@@ -109,16 +140,16 @@ class ChartServiceAsync:
         rows = result.all()
 
         if not rows: 
-            if chart_date == datetime.now(timezone.utc).date():
+            if fallback_to_events and chart_date == datetime.now(timezone.utc).date():
                 return await self.calculate_daily_chart_on_fly(chart_date, limit)
-            raise ValueError(f"No chart data for {chart_date}")
+            raise ChartDataMissingError(f"No chart data for {chart_date}")
         
         entries, total_plays = await self.build_entries(rows, chart_date, "daily")
 
         return ChartResponse(
             chart_type="daily", 
             period=chart_date.isoformat(), 
-            generated_at=datetime.now(),
+            generated_at=datetime.now(timezone.utc),
             entries=entries, 
             total_plays=total_plays
         )
@@ -164,14 +195,14 @@ class ChartServiceAsync:
         rows = result.all()
 
         if not rows:
-            raise ValueError(f"No chart data for {year_week}")
+            raise ChartDataMissingError(f"No chart data for {year_week}")
 
         entries, total_plays = await self.build_entries(rows, year_week, "weekly")
 
         return ChartResponse(
             chart_type="weekly", 
             period=year_week, 
-            generated_at=datetime.now(), 
+            generated_at=datetime.now(timezone.utc),
             entries=entries, 
             total_plays=total_plays
         )
@@ -217,13 +248,13 @@ class ChartServiceAsync:
         rows = result.all()
 
         if not rows:
-            raise ValueError(f"No chart data for {year_month}")
+            raise ChartDataMissingError(f"No chart data for {year_month}")
 
         entries, total_plays = await self.build_entries(rows, year_month, "monthly")
         return ChartResponse(
             chart_type="monthly", 
             period=year_month, 
-            generated_at=datetime.now(), 
+            generated_at=datetime.now(timezone.utc),
             entries=entries, 
             total_plays=total_plays
         )
@@ -505,6 +536,7 @@ class ChartServiceAsync:
                     play_count=e["play_count"], 
                     unique_listeners=e["unique_listeners"], 
                     trend=e.get("trend"), 
+                    previous_rank=e.get("previous_rank"),
                 )
                 for e in cached["entries"][:limit]
             ]

@@ -64,7 +64,7 @@ async def get_creator(creator_id: uuid.UUID, session: SessionDep):
         verified=creator.verified,
         monthly_listeners=creator.monthly_listeners,
         followers=creator.followers,
-        album_count=len(creator.albums),
+        album_count=len(creator.own_albums),
     )
 
 

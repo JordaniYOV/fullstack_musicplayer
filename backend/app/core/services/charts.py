@@ -24,7 +24,7 @@ class ChartServiceAsync:
         self.redis = redis
         self.cache = ChartCacheServiceAsync(self.redis)
 
-    async def record_play(self, 
+    async def record_play(self,
                           track_id: int, 
                           user_id: int, 
                           duration: int, 

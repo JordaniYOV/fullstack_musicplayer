@@ -41,11 +41,25 @@ PostgreSQL transaction advisory locks
 serialize refreshes of the same kind and period. A strictly older cutoff is
 skipped; an equal cutoff may be recomputed to include newly committed actions.
 Rows and snapshot metadata commit together. PostgreSQL is the durable result
-store. Album and creator charts have no Redis cache or HTTP read endpoint yet.
+store. Album and creator charts have no Redis cache; the album read endpoint
+queries the saved chart directly.
 
 `AggregationValidationError` identifies invalid arguments; Celery does not retry
 it. `AggregationExecutionError` rolls back the transaction and retains the
 original exception as its cause for diagnostics and task retries.
+
+## Reading album charts
+
+`GET /auth/albums/popular?period=weekly&chart_date=2026-10-07&limit=20` returns
+album metadata in `AlbumChart.rank_position` order. `period` accepts `daily`
+(default), `weekly` or `monthly`. `chart_date` defaults to today in UTC and may
+be any date within the requested period; weeks start on Monday, months on the
+first day. `limit` is between 1 and 100. Invalid query arguments and future
+periods return HTTP 422. Empty charts return `[]`.
+
+The response remains a list of `AlbumSearchResult`: its `play_count` is the
+album's total plays; ordering comes from net saves in the chart. Creator chart
+reads do not have an HTTP endpoint yet.
 
 ## Track source retention
 

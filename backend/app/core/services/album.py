@@ -1,13 +1,16 @@
+from datetime import date
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.albums import Album, AlbumsCover, PopularAlbums
+from app.models.albums import Album, AlbumsCover
+from app.models.activity_charts import AlbumChart, ChartPeriod
 from app.models.tracks import Track
 from app.core.errors import NotFoundError
 from app.core.services.utils.cursor_pagination import cursor_paginate
+from app.core.services.aggregation.base import AggregationBase, AggregationValidationError
 
 class AlbumService:
     def __init__(self, session: AsyncSession):
@@ -36,31 +39,23 @@ class AlbumService:
         return cover
 
     async def get_popular_albums(
-            self, limit: int
-    ):
-        pop_result = await self.session.execute(
-        select(PopularAlbums)
-        .order_by(PopularAlbums.play_count.desc())
-        .limit(limit)
+        self, limit: int = 20, *, period: ChartPeriod = ChartPeriod.DAILY,
+        chart_date: date | None = None,
+    ) -> list[Album]:
+        """Read the saved growth chart; chart_date can be any day in its period."""
+        if not 1 <= limit <= 100:
+            raise AggregationValidationError("limit must be between 1 and 100")
+        now = AggregationBase.utc_now()
+        window = AggregationBase.period_window(period, chart_date or now.date(), now)
+        result = await self.session.execute(
+            select(Album)
+            .join(AlbumChart, AlbumChart.album_id == Album.id)
+            .where(AlbumChart.period_type == window.period.value,
+                   AlbumChart.period_start == window.period_start)
+            .order_by(AlbumChart.rank_position.asc())
+            .limit(limit)
         )
-        popular = pop_result.scalars().all()
-
-        if popular:
-            album_ids = [p.album_id for p in popular]
-            albums_result = await self.session.execute(
-                select(Album).where(Album.id.in_(album_ids))
-            )
-            album_map = {a.id: a for a in albums_result.scalars().all()}
-            albums = [album_map[p.album_id] for p in popular if p.album_id in album_map]
-        else:
-            result = await self.session.execute(
-                select(Album)
-                .order_by(Album.play_count.desc())
-                .limit(limit)
-            )
-            albums = result.scalars().all()
-
-        return albums
+        return list(result.scalars().all())
     
     async def get_new_releases(
             self, limit: int

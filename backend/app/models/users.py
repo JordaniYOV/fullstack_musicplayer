@@ -53,7 +53,10 @@ class User(UserBase, table=True):
     updated_at: datetime | None = Field(default=None, description="the last time when user data was updated")
 
     user_liked_link: list["UserLikedTrack"] = Relationship(back_populates="user")
-    own_playlists: list["Playlist"] = Relationship(back_populates="owner")
+    own_playlists: list["Playlist"] = Relationship(
+        back_populates="owner",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan", "passive_deletes": True},
+    )
     user_albums_link: list["AlbumUserLike"] = Relationship(back_populates="user")
     user_creator_link: list["CreatorUserLike"] = Relationship(back_populates="user")
 

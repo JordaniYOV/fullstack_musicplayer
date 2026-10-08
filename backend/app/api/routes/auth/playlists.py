@@ -16,8 +16,10 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.api.deps import CurrentUser, SessionDep
-from app.core.services.playlist import PlaylistService
+from app.api.deps import CurrentUser, OptionalCurrentUser, PlaylistServiceDep
+from app.core.services.playlist import PlaylistTrackAlreadyExists
+from app.core.services.utils.cursor_pagination import InvalidCursorError
+from app.schemas.search import PaginationResponse
 from app.models.playlists import PlaylistCreate, PlaylistUpdate
 from app.schemas.playlist import (
     AddTrackRequest,
@@ -27,10 +29,6 @@ from app.schemas.playlist import (
 from app.schemas.token import Message
 
 router = APIRouter(prefix="/playlists", tags=["playlists"])
-
-
-def _svc(session: SessionDep) -> PlaylistService:
-    return PlaylistService(session)
 
 
 # ------------------------------------------------------------------
@@ -46,9 +44,9 @@ def _svc(session: SessionDep) -> PlaylistService:
 async def create_playlist(
     data: PlaylistCreate,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: PlaylistServiceDep,
 ):
-    playlist = await _svc(session).create(
+    playlist = await service.create(
         owner_id=current_user.id,
         data=data,
     )
@@ -68,33 +66,37 @@ async def create_playlist(
 
 @router.get(
     "",
-    response_model=list[PlaylistSummary],
+    response_model=PaginationResponse[PlaylistSummary],
     summary="My playlists",
 )
 async def list_my_playlists(
     current_user: CurrentUser,
-    session: SessionDep,
+    service: PlaylistServiceDep,
     limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    cursor: str | None = Query(default=None, max_length=2048),
 ):
-    return await _svc(session).get_user_playlists(
-        owner_id=current_user.id,
-        limit=limit,
-        offset=offset,
-    )
+    try:
+        return await service.get_user_playlists(
+            owner_id=current_user.id, limit=limit, cursor=cursor,
+        )
+    except InvalidCursorError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get(
     "/public",
-    response_model=list[PlaylistSummary],
+    response_model=PaginationResponse[PlaylistSummary],
     summary="Browse public playlists",
 )
 async def list_public_playlists(
-    session: SessionDep,
+    service: PlaylistServiceDep,
     limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    cursor: str | None = Query(default=None, max_length=2048),
 ):
-    return await _svc(session).get_public_playlists(limit=limit, offset=offset)
+    try:
+        return await service.get_public_playlists(limit=limit, cursor=cursor)
+    except InvalidCursorError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 # ------------------------------------------------------------------
@@ -108,15 +110,19 @@ async def list_public_playlists(
 )
 async def get_playlist(
     playlist_id: uuid.UUID,
-    session: SessionDep,
-    current_user: CurrentUser,
+    service: PlaylistServiceDep,
+    current_user: OptionalCurrentUser,
+    limit: int = Query(default=100, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=2048),
 ):
-    print(f"useres: {current_user}")
     user_id = current_user.id if current_user else None
-    playlist = await _svc(session).get_by_id(
-        playlist_id=playlist_id,
-        requesting_user_id=user_id,
-    )
+    try:
+        playlist = await service.get_by_id(
+            playlist_id=playlist_id, requesting_user_id=user_id,
+            limit=limit, cursor=cursor,
+        )
+    except InvalidCursorError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if playlist is None:
         raise HTTPException(
             status_code=404,
@@ -139,10 +145,9 @@ async def update_playlist(
     playlist_id: uuid.UUID,
     data: PlaylistUpdate,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: PlaylistServiceDep,
 ):
-    svc = _svc(session)
-    updated = await svc.update(
+    updated = await service.update(
         playlist_id=playlist_id,
         owner_id=current_user.id,
         data=data,
@@ -152,15 +157,7 @@ async def update_playlist(
             status_code=404,
             detail="Playlist not found or you are not the owner",
         )
-    count = await svc._track_count(updated.id)
-    return PlaylistSummary(
-        id=updated.id,
-        name=updated.name,
-        description=updated.description,
-        is_public=updated.is_public,
-        owner_id=updated.owner_id,
-        track_count=count,
-    )
+    return updated
 
 
 # ------------------------------------------------------------------
@@ -175,9 +172,9 @@ async def update_playlist(
 async def delete_playlist(
     playlist_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: PlaylistServiceDep,
 ):
-    deleted = await _svc(session).delete(
+    deleted = await service.delete(
         playlist_id=playlist_id,
         owner_id=current_user.id,
     )
@@ -202,15 +199,15 @@ async def add_track(
     playlist_id: uuid.UUID,
     body: AddTrackRequest,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: PlaylistServiceDep,
 ):
     try:
-        ok = await _svc(session).add_track(
+        ok = await service.add_track(
             playlist_id=playlist_id,
             owner_id=current_user.id,
             track_id=body.track_id,
         )
-    except ValueError as exc:
+    except PlaylistTrackAlreadyExists as exc:
         raise HTTPException(status_code=409, detail=str(exc))
 
     if not ok:
@@ -230,9 +227,9 @@ async def remove_track(
     playlist_id: uuid.UUID,
     track_id: uuid.UUID,
     current_user: CurrentUser,
-    session: SessionDep,
+    service: PlaylistServiceDep,
 ):
-    ok = await _svc(session).remove_track(
+    ok = await service.remove_track(
         playlist_id=playlist_id,
         owner_id=current_user.id,
         track_id=track_id,

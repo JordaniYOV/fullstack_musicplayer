@@ -30,7 +30,10 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('user_id', 'track_id')
     )
     op.create_index('idx_user_liked_added', 'userlikedtrack', ['user_id', 'added_at'], unique=False)
-    op.add_column('playlisttrack', sa.Column('added_at', sa.DateTime(), nullable=False))
+    # Existing memberships need a value before the NOT NULL constraint is applied.
+    op.add_column('playlisttrack', sa.Column('added_at', sa.DateTime(), nullable=True))
+    op.execute(sa.text("UPDATE playlisttrack SET added_at = timezone('UTC', CURRENT_TIMESTAMP) WHERE added_at IS NULL"))
+    op.alter_column('playlisttrack', 'added_at', existing_type=sa.DateTime(), nullable=False)
     op.create_index('idx_playlist_added', 'playlisttrack', ['playlist_id', 'added_at'], unique=False)
     op.create_index('idx_playlist_order', 'playlisttrack', ['playlist_id', 'order'], unique=False)
     op.drop_column('user', 'liked_songs')

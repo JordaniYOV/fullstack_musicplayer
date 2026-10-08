@@ -1,9 +1,8 @@
 """
 Playlist response schemas.
 
-The existing PlaylistBase / PlaylistCreate / PlaylistUpdate in playlists.py
-are kept as-is. This file adds richer response shapes that include
-track summaries and owner info — used by the API layer only.
+Request models live in models/playlists.py. Responses include track
+summaries and owner info; playlist details contain one page of tracks.
 """
 from __future__ import annotations
 
@@ -27,7 +26,7 @@ class TrackSummary(BaseModel):
 
 
 class PlaylistResponse(BaseModel):
-    """Full playlist with its tracks, returned by GET /playlists/{id}."""
+    """Playlist with a page of tracks and the total track_count."""
     id: uuid.UUID
     name: str
     description: Optional[str]
@@ -35,6 +34,8 @@ class PlaylistResponse(BaseModel):
     owner_id: uuid.UUID
     tracks: list[TrackSummary] = Field(default_factory=list)
     track_count: int = 0
+    has_more: bool = False
+    next_cursor: str | None = None
 
     class Config:
         from_attributes = True

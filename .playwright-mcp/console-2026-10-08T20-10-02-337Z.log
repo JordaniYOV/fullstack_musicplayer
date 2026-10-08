@@ -1,0 +1,48 @@
+[   43289ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:17803
+[   43702ms] [ERROR] The script has an unsupported MIME type ('text/html'). @ :0
+[   43914ms] [ERROR] Service Worker registration failed: SecurityError: Failed to register a ServiceWorker for scope ('http://127.0.0.1:5174/') with script ('http://127.0.0.1:5174/sw.js'): The script has an unsupported MIME type ('text/html'). @ http://127.0.0.1:5174/src/main.jsx:46
+[  189227ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  190294ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  192352ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  204061ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  376866ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  377883ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  379905ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  383922ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  421265ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  422278ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  424291ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  428331ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  536092ms] Error: useAudioPlayer must be used within an AudioPlayerProvider. Make sure you have wrapped your app with <AudioPlayerProvider>
+    at useAudioPlayer (http://127.0.0.1:5174/src/context/AudioPlayerContext.tsx:684:11)
+    at NowPlaying (http://127.0.0.1:5174/src/components/ui/page-components/now-playing.jsx?t=1791490353642:180:7)
+    at react-stack-bottom-frame (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:16192:20)
+    at renderWithHooks (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:4306:24)
+    at updateFunctionComponent (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:5972:21)
+    at beginWork (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:7048:20)
+    at runWithFiberInDEV (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:726:18)
+    at performUnitOfWork (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:10831:98)
+    at workLoopSync (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:10692:43)
+    at renderRootSync (http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:10675:13)
+[  536090ms] [WARNING] %s
+
+%s
+ An error occurred in the <NowPlaying> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:5588
+[  536725ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=b48a2ff7:17803
+[  536870ms] [ERROR] The script has an unsupported MIME type ('text/html'). @ :0
+[  536948ms] [ERROR] Service Worker registration failed: SecurityError: Failed to register a ServiceWorker for scope ('http://127.0.0.1:5174/') with script ('http://127.0.0.1:5174/sw.js'): The script has an unsupported MIME type ('text/html'). @ http://127.0.0.1:5174/src/main.jsx?t=1791490738286:46
+[  537653ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  543956ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  545973ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  549994ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[  727712ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8000/auth/refresh:0
+[ 1184527ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1185536ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1187551ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1191566ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1210389ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1236349ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1237357ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1239367ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0
+[ 1243383ms] [ERROR] Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) @ http://localhost:8000/auth/albums/popular?limit=20:0

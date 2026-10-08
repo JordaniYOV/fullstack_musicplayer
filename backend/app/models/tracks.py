@@ -46,7 +46,10 @@ class Track(TrackBase, table=True):
     track_medium: "TrackMedium" = Relationship(back_populates="track", sa_relationship_kwargs={"uselist": False})
     track_high: "TrackHigh" = Relationship(back_populates="track", sa_relationship_kwargs={"uselist": False})
     album: "Album" = Relationship(back_populates="tracks")
-    playlists: list["PlaylistTrack"] = Relationship(back_populates="track")
+    playlists: list["PlaylistTrack"] = Relationship(
+        back_populates="track",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan", "passive_deletes": True},
+    )
     
     liked_by_link: list["UserLikedTrack"] = Relationship(back_populates="track")
 

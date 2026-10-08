@@ -1,12 +1,10 @@
 """
 Tests for PlaylistService.
 
-Uses the real async DB session from conftest (test_charts Postgres).
-All tests are isolated via session rollback after each test.
+Uses an isolated SQLite database or a private PostgreSQL schema.
 """
 from __future__ import annotations
 
-from os import O_WRONLY
 import uuid
 
 import pytest
@@ -155,7 +153,7 @@ async def test_get_user_playlists_returns_owned(svc, sample_users):
     await svc.create(owner_id=other_user_id, data=PlaylistCreate(name="Theirs", is_public=True))
 
     mine = await svc.get_user_playlists(owner_id=owner_id)
-    assert all(p.owner_id == owner_id for p in mine)
+    assert all(p.owner_id == owner_id for p in mine["items"])
 
 
 async def test_get_user_playlists_includes_private(svc, sample_users):
@@ -164,7 +162,7 @@ async def test_get_user_playlists_includes_private(svc, sample_users):
     await svc.create(owner_id=owner_id, data=PlaylistCreate(name="Private", is_public=False))
 
     result = await svc.get_user_playlists(owner_id=owner_id)
-    names = {p.name for p in result}
+    names = {p.name for p in result["items"]}
     assert "Public" in names
     assert "Private" in names
 
@@ -174,12 +172,15 @@ async def test_get_user_playlists_pagination(svc, sample_users):
     for i in range(5):
         await svc.create(owner_id=owner_id, data=PlaylistCreate(name=f"PL{i}", is_public=True))
 
-    page1 = await svc.get_user_playlists(owner_id=owner_id, limit=3, offset=0)
-    page2 = await svc.get_user_playlists(owner_id=owner_id, limit=3, offset=3)
-    assert len(page1) == 3
-    assert len(page2) == 2
-    ids1 = {p.id for p in page1}
-    ids2 = {p.id for p in page2}
+    page1 = await svc.get_user_playlists(owner_id=owner_id, limit=3)
+    page2 = await svc.get_user_playlists(owner_id=owner_id, limit=3, cursor=page1["next_cursor"])
+    assert page1["has_more"] is True
+    assert page2["has_more"] is False
+    assert page2["next_cursor"] is None
+    assert len(page1["items"]) == 3
+    assert len(page2["items"]) == 2
+    ids1 = {p.id for p in page1["items"]}
+    ids2 = {p.id for p in page2["items"]}
     assert ids1.isdisjoint(ids2)
 
 
@@ -191,7 +192,7 @@ async def test_get_public_playlists_excludes_private(svc, sample_users):
     await svc.create(owner_id=owner_id, data=PlaylistCreate(name="Priv", is_public=False))
 
     result = await svc.get_public_playlists()
-    assert all(p.is_public for p in result)
+    assert all(p.is_public for p in result["items"])
 
 
 # update 

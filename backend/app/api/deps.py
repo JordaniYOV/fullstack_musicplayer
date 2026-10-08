@@ -15,6 +15,7 @@ from app.core.services.play_event import PlayEventService
 from app.core.services.album import AlbumService
 from app.core.services.creator import CreatorService
 from app.core.services.charts import ChartServiceAsync
+from app.core.services.playlist import PlaylistService
 from app.models.users import User
 from app.schemas.token import TokenPayload
 from fastapi.security import OAuth2PasswordBearer
@@ -116,6 +117,21 @@ async def get_current_user(session: SessionDep, token: TokenDep, security_scopes
 
 CurrentUser = Annotated[User, Depends(get_current_user)]  
 
+optional_oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/login/access-token", auto_error=False)
+
+
+async def get_optional_current_user(
+    session: SessionDep,
+    security_scopes: SecurityScopes,
+    token: Annotated[str | None, Depends(optional_oauth2)],
+) -> User | None:
+    if token is None:
+        return None
+    return await get_current_user(session, token, security_scopes)
+
+
+OptionalCurrentUser = Annotated[User | None, Depends(get_optional_current_user)]
+
 async def require_admin(
         current_user: CurrentUser
 ) -> User:
@@ -192,8 +208,13 @@ async def get_chart_service(session: SessionDep, redis: RedisDep) -> ChartServic
 async def get_creator_service(session: SessionDep) -> CreatorService:
     return CreatorService(session=session)
 
+
+async def get_playlist_service(session: SessionDep) -> PlaylistService:
+    return PlaylistService(session=session)
+
 LikeServiceDep = Annotated[LikeService, Depends(get_like_service)]
 AlbumServiceDep = Annotated[AlbumService, Depends(get_album_service)]
 PlayEventServiceDep = Annotated[PlayEventService, Depends(get_play_event_service)]
 ChartServiceDep = Annotated[ChartServiceAsync, Depends(get_chart_service)]
 CreatorServiceDep = Annotated[CreatorService, Depends(get_creator_service)]
+PlaylistServiceDep = Annotated[PlaylistService, Depends(get_playlist_service)]

@@ -50,7 +50,7 @@ def test_empty_catalog():
 def test_load_tracks_only_reads_catalog_metadata():
     track_id = uuid4()
     session = MagicMock()
-    session.execute.return_value = [SimpleNamespace(id=str(track_id), duration_sec=240)]
+    session.execute.return_value.all.return_value = [SimpleNamespace(id=str(track_id), duration_sec=240)]
     assert db.load_tracks(session, limit=50) == (TrackData(track_id, 240),)
     statement, parameters = session.execute.call_args.args
     assert "SELECT id, duration_sec FROM track" in str(statement)
@@ -59,7 +59,7 @@ def test_load_tracks_only_reads_catalog_metadata():
 
 def test_load_tracks_rejects_empty_database():
     session = MagicMock()
-    session.execute.return_value = []
+    session.execute.return_value.all.return_value = []
     with pytest.raises(ValueError, match="no tracks"):
         db.load_tracks(session)
 
@@ -75,7 +75,7 @@ def test_production_session_is_read_only_and_cleans_up_on_error(monkeypatch):
     from app.core.config import settings
 
     monkeypatch.setattr(
-        settings, "ASYNC_DB_URL", "postgresql+asyncpg://user:password@localhost/catalog"
+        settings, "ASYNC_DB_URL", "postgresql+psycopg://user:password@localhost/catalog"
     )
     engine = MagicMock()
     create_engine = MagicMock(return_value=engine)
@@ -89,7 +89,7 @@ def test_production_session_is_read_only_and_cleans_up_on_error(monkeypatch):
             assert opened is session
             assert str(session.execute.call_args.args[0]) == "SET TRANSACTION READ ONLY"
             raise RuntimeError("query error")
-    assert create_engine.call_args.args[0].drivername == "postgresql+psycopg"
+    assert create_engine.call_args.args[0] == settings.ASYNC_DB_URL
     session.rollback.assert_called_once()
     engine.dispose.assert_called_once()
 
@@ -100,11 +100,14 @@ def locust_user(monkeypatch):
     from .locustfile import TestUser
 
     environment = Environment(host="http://localhost:8000")
-    environment.parsed_options = SimpleNamespace(play_batch_size=2, api_prefix="/api")
+    environment.parsed_options = SimpleNamespace(play_batch_size=2, api_prefix="/api", creator_limit=50)
     environment.performance_tracks = (TrackData(uuid4(), 240),)
+    environment.performance_creators = (uuid4(), uuid4())
     monkeypatch.setattr(TestUser, "host", environment.host)
     user = TestUser(environment)
     user.tracks = environment.performance_tracks
+    user.creators = environment.performance_creators
+    user.followed_creators = set()
     user.client = MagicMock()
     return user
 
@@ -123,6 +126,8 @@ def test_signup_then_oauth_login(locust_user):
     assert locust_user.client.post.call_args.args[0] == "/api/signup"
     assert locust_user.client.post.call_args.kwargs["json"] == locust_user.payload
     locust_user.login.assert_called_once()
+    assert locust_user.creators == locust_user.environment.performance_creators
+    assert locust_user.followed_creators == set()
 
 
 def test_login_uses_form_data_and_access_token(locust_user):
@@ -192,10 +197,13 @@ def test_catalog_is_loaded_once_before_users_start(monkeypatch):
     tracks = (TrackData(uuid4(), 240),)
     session_context = MagicMock()
     loader = MagicMock(return_value=tracks)
+    creators = (uuid4(),)
+    creator_loader = MagicMock(return_value=creators)
     monkeypatch.setattr(locustfile, "production_db_session", session_context)
     monkeypatch.setattr(locustfile, "load_tracks", loader)
+    monkeypatch.setattr(locustfile, "load_creators", creator_loader)
     environment = SimpleNamespace(
-        runner=MagicMock(), parsed_options=SimpleNamespace(track_limit=50)
+        runner=MagicMock(), parsed_options=SimpleNamespace(track_limit=50, creator_limit=30)
     )
     locustfile.prepare_tracks(environment)
     session_context.assert_called_once()
@@ -203,6 +211,10 @@ def test_catalog_is_loaded_once_before_users_start(monkeypatch):
         session_context.return_value.__enter__.return_value, 50
     )
     assert environment.performance_tracks == tracks
+    creator_loader.assert_called_once_with(
+        session_context.return_value.__enter__.return_value, 30
+    )
+    assert environment.performance_creators == creators
 
 
 def test_catalog_error_stops_run_with_failure_exit_code(monkeypatch):
@@ -216,5 +228,100 @@ def test_catalog_error_stops_run_with_failure_exit_code(monkeypatch):
     environment = SimpleNamespace(runner=MagicMock())
     locustfile.prepare_tracks(environment)
     assert environment.performance_tracks == ()
+    assert environment.performance_creators == ()
     assert environment.process_exit_code == 1
     environment.runner.quit.assert_called_once()
+
+
+def test_load_creators_only_reads_ids():
+    identifier = uuid4()
+    session = MagicMock()
+    session.execute.return_value.all.return_value = [SimpleNamespace(id=str(identifier))]
+    assert db.load_creators(session, 30) == (identifier,)
+    statement, parameters = session.execute.call_args.args
+    assert str(statement) == "SELECT id FROM creatorprofile ORDER BY id LIMIT :limit"
+    assert parameters == {"limit": 30}
+
+
+def test_empty_creator_catalog_is_allowed():
+    session = MagicMock()
+    session.execute.return_value.all.return_value = []
+    assert db.load_creators(session) == ()
+
+
+def test_invalid_creator_limit_does_not_query_database():
+    session = MagicMock()
+    with pytest.raises(ValueError, match="Creator limit"):
+        db.load_creators(session, 0)
+    session.execute.assert_not_called()
+
+
+@pytest.mark.parametrize("status", [200, 409])
+def test_follow_adds_creator_to_user_state(locust_user, status):
+    identifier = locust_user.creators[0]
+    locust_user.followed_creators.add(locust_user.creators[1])
+    response = response_context(locust_user.client.post, status)
+    locust_user.follow_creator()
+    assert locust_user.client.post.call_args.args == (f"/api/auth/me/creators/{identifier}/follow",)
+    assert locust_user.client.post.call_args.kwargs["name"] == "/api/auth/me/creators/[creator_id]/follow"
+    assert identifier in locust_user.followed_creators
+    response.success.assert_called_once()
+    response.failure.assert_not_called()
+
+
+@pytest.mark.parametrize("status", [200, 404])
+def test_unfollow_removes_only_a_followed_creator(locust_user, status):
+    identifier = locust_user.creators[0]
+    locust_user.followed_creators.add(identifier)
+    response = response_context(locust_user.client.delete, status)
+    locust_user.unfollow_creator()
+    assert locust_user.client.delete.call_args.args == (f"/api/auth/me/creators/{identifier}/follow",)
+    assert locust_user.client.delete.call_args.kwargs["name"] == "/api/auth/me/creators/[creator_id]/follow"
+    assert locust_user.followed_creators == set()
+    response.success.assert_called_once()
+    response.failure.assert_not_called()
+
+
+def test_empty_creator_catalog_skips_follow_tasks(locust_user):
+    locust_user.creators = ()
+    locust_user.follow_creator()
+    locust_user.unfollow_creator()
+    locust_user.client.post.assert_not_called()
+    locust_user.client.delete.assert_not_called()
+
+
+def test_follow_skips_already_followed_creators(locust_user):
+    locust_user.followed_creators.update(locust_user.creators)
+    locust_user.follow_creator()
+    locust_user.client.post.assert_not_called()
+
+
+@pytest.mark.parametrize("follow", [True, False])
+@pytest.mark.parametrize("status", [401, 403, 500])
+def test_follow_error_keeps_state_and_reauthenticates_only_when_needed(locust_user, follow, status):
+    identifier = locust_user.creators[0]
+    if not follow:
+        locust_user.followed_creators.add(identifier)
+    before = locust_user.followed_creators.copy()
+    method = locust_user.client.post if follow else locust_user.client.delete
+    response = response_context(method, status)
+    locust_user.login = MagicMock()
+    locust_user._change_follow(identifier, follow=follow)
+    assert locust_user.followed_creators == before
+    response.failure.assert_called_once()
+    if status in (401, 403):
+        locust_user.login.assert_called_once()
+    else:
+        locust_user.login.assert_not_called()
+
+
+def test_follow_state_is_independent_for_each_user(locust_user):
+    from .locustfile import TestUser
+
+    another = TestUser(locust_user.environment)
+    another.client = MagicMock()
+    another.login = MagicMock()
+    response_context(another.client.post, 201)
+    another.on_start()
+    locust_user.followed_creators.add(locust_user.creators[0])
+    assert another.followed_creators == set()

@@ -12,15 +12,9 @@ import uuid
 
 from fastapi import APIRouter, Query
 from fastapi.responses import Response
-from pydantic import BaseModel
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
-from app.api.deps import AlbumServiceDep, SessionDep
-from app.models.albums import Album
-from app.models.tracks import Track
+from app.api.deps import AlbumServiceDep
 from app.schemas.search import AlbumSearchResult, PaginationResponse, TrackSearchResult
-from app.schemas.playlist import TrackSummary
 from app.schemas.search import AlbumSearchResult
 
 router = APIRouter(prefix="/albums", tags=["albums"])

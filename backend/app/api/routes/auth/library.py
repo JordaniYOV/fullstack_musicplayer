@@ -23,7 +23,6 @@ import uuid
 from fastapi import APIRouter, HTTPException
 
 from app.api.deps import CurrentUser, LikeServiceDep
-from app.core.services.like import LikeService
 from app.schemas.token import Message
 from app.schemas.search import TrackSearchResult, AlbumSearchResult, CreatorSearchResult, PaginationResponse
 from app.core.errors import NotSaved, NotFollowing

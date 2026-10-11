@@ -45,3 +45,14 @@ def load_tracks(session: Session, limit: int = 10_000) -> tuple[TrackData, ...]:
             "The configured database has no tracks with a positive duration"
         )
     return tracks
+
+
+def load_creators(session: Session, limit: int = 10_000) -> tuple[UUID, ...]:
+    """Read creator IDs once, without loading profiles or account data."""
+    if limit < 1:
+        raise ValueError("Creator limit must be positive")
+    rows = session.execute(
+        text("SELECT id FROM creatorprofile ORDER BY id LIMIT :limit"),
+        {"limit": limit},
+    ).all()
+    return tuple(UUID(str(row.id)) for row in rows)

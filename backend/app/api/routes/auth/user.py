@@ -1,6 +1,6 @@
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response, Security, UploadFile
+from fastapi import APIRouter, HTTPException, Response, UploadFile
 
 from app.core.security import verify_password, get_password_hash
 from app.schemas.user import UpdatePassword, UploadAvatar, UserPublic, UserUpdateMe

@@ -1,0 +1,16 @@
+__pycache__
+app.egg-info
+*.pyc
+.mypy_cache
+.coverage
+htmlcov
+.cache
+.venv
+.VSCodeCounter
+.playwright-mcp
+.codex
+.opencode
+
+# Generated screenshots and design previews
+*.png
+*.PNG

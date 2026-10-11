@@ -325,3 +325,24 @@ def test_follow_state_is_independent_for_each_user(locust_user):
     another.on_start()
     locust_user.followed_creators.add(locust_user.creators[0])
     assert another.followed_creators == set()
+
+
+def test_failed_creator_catalog_load_does_not_leave_partial_catalogs(monkeypatch):
+    from . import locustfile
+
+    monkeypatch.setattr(locustfile, "production_db_session", MagicMock())
+    monkeypatch.setattr(locustfile, "load_tracks", MagicMock(return_value=(TrackData(uuid4(), 120),)))
+    monkeypatch.setattr(locustfile, "load_creators", MagicMock(side_effect=RuntimeError("offline")))
+    environment = SimpleNamespace(runner=MagicMock(), parsed_options=SimpleNamespace(track_limit=50, creator_limit=30))
+    locustfile.prepare_tracks(environment)
+    assert environment.performance_tracks == ()
+    assert environment.performance_creators == ()
+    assert environment.process_exit_code == 1
+    environment.runner.quit.assert_called_once()
+
+
+def test_follow_missing_creator_is_counted_as_failure(locust_user):
+    response = response_context(locust_user.client.post, 404)
+    locust_user._change_follow(locust_user.creators[0], follow=True)
+    response.failure.assert_called_once()
+    assert locust_user.followed_creators == set()

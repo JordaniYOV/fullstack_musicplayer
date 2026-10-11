@@ -62,6 +62,8 @@ def prepare_tracks(environment, **kwargs):
         if not environment.performance_creators:
             logging.getLogger(__name__).warning("No creators found; follow/unfollow tasks will be skipped")
     except Exception:
+        environment.performance_tracks = ()
+        environment.performance_creators = ()
         logging.getLogger(__name__).exception("Cannot prepare the performance catalogs")
         environment.process_exit_code = 1
         environment.runner.quit()

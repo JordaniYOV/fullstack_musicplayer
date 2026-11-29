@@ -1,2 +1,10 @@
-.venv
-.VSCodeCounter
+*
+!app/
+!app/**
+!alembic/
+!alembic/**
+!alembic.ini
+!requirements/
+!requirements/app.txt
+**/__pycache__
+**/*.pyc

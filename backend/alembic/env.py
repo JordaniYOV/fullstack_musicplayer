@@ -1,4 +1,3 @@
-import os
 from logging.config import fileConfig
 from sqlmodel import SQLModel
 from app.models.albums import *
@@ -9,27 +8,16 @@ from app.models.token import *
 from app.models.creator import *
 from app.models.activity import UserActivityEvent
 from app.models.activity_charts import AlbumChart, CreatorChart, ActivityChartSnapshot
-from sqlalchemy import engine_from_config
+from sqlalchemy import create_engine
 from sqlalchemy import pool
 
 from alembic import context
+from app.core.config import settings
 
 
-ENV = os.getenv("ENV", "development")
-
-DB_URLS = {
-    # "development": "postgresql://postgres:1234@localhost:1234/muse",
-    "development": "postgresql+psycopg://postgres:1234@localhost:5431/muse",
-    "test": "postgresql+psycopg://postgres:test@localhost:5433/test_charts", 
-    "production": "",
-}
-
-
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
 config = context.config
-DB_URL = DB_URLS[ENV]
-config.set_main_option("sqlalchemy.url", DB_URL)
+# Let programmatic callers (e.g. tests) override the same URL used by the API.
+DB_URL = config.get_main_option("sqlalchemy.url") or settings.ASYNC_DB_URL
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -60,9 +48,8 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url,
+        url=DB_URL,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -79,11 +66,7 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    connectable = create_engine(DB_URL, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
         context.configure(

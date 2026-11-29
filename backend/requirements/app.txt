@@ -25,6 +25,7 @@ redis[hiredis]==5.0.7
 
 # ── Celery 
 celery[redis]==5.4.0
+kombu==5.4.2                    # compatible with redis-py 5.0.7
 
 # ── Kafka 
 aiokafka==0.11.0

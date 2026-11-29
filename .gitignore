@@ -10,6 +10,7 @@ htmlcov
 .playwright-mcp
 .codex
 .opencode
+.env
 
 # Generated screenshots and design previews
 *.png
